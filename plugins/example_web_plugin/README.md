@@ -30,13 +30,20 @@ ATT MTU large enough for the JSON payload.
 ## Build and package
 
 The package installs `@ble-peripheral/plugin-core` from the public GitHub
-repository at its pinned release tag.
+repository at its pinned release tag. `build.sh` delegates ZIP packaging to
+the `plugin-core package` CLI.
 
 ```bash
 cd plugins/example_web_plugin
 npm install
 npm test
 ./build.sh
+```
+
+After `npm run build`, the same packaging step can be run directly:
+
+```bash
+npx @ble-peripheral/plugin-core package --use-repository-version
 ```
 
 Upload `example_web_plugin.zip` in the WebUI.

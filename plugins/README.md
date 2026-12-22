@@ -34,8 +34,8 @@ The Smart Wheelchair plugin now lives in the separate private repository
 `wutiange/smart_wheelchair_web_plugin` and manages its own `plugin.json` and
 `package.json` versions.
 
-The shared packaging script records the actual `plugin-core` package version in
-`plugin.json.runtime.pluginCoreVersion`. A plugin is compatible while its
+The `plugin-core package` CLI records the actual `plugin-core` package version
+in `plugin.json.runtime.pluginCoreVersion`. A plugin is compatible while its
 `pluginCoreVersion` is between
 `minimumPluginCoreVersion` and the WebUI's current `pluginCoreVersion`.
 WebUI now requires SDK `0.3.0`. Rebuild and repackage plugins built with an
@@ -61,3 +61,13 @@ npm test
 ```
 
 The resulting upload file is `example_web_plugin/example_web_plugin.zip`.
+
+The packaging command can also be run directly from a plugin directory after
+`npm run build`:
+
+```bash
+npx @ble-peripheral/plugin-core package
+```
+
+Use `--use-repository-version` to read the nearest ancestor `version.json`, or
+`--output custom-name.zip` to override the artifact name.

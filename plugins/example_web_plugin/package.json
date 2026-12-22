@@ -15,7 +15,7 @@
     "test": "npm run build:test && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@ble-peripheral/plugin-core": "git+https://github.com/wutiange/ble_peripheral_plugin_core.git#v0.4.0",
+    "@ble-peripheral/plugin-core": "git+https://github.com/wutiange/ble_peripheral_plugin_core.git#v0.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

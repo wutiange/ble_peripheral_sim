@@ -8,7 +8,7 @@
   "runtime": {
     "format": "web",
     "apiVersion": 1,
-    "pluginCoreVersion": "0.4.0",
+    "pluginCoreVersion": "0.4.1",
     "entry": "plugin.js"
   }
 }

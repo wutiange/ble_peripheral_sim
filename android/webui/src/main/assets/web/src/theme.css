@@ -1,0 +1,58 @@
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --app-bg: #faf7f7;
+  --app-text: #241a1b;
+  --backdrop-rose: #f2c5d4;
+  --backdrop-lavender: #d8dbf5;
+  --backdrop-cool: #e5eefb;
+  --selection-bg: #ffd9dc;
+  --selection-text: #451418;
+  --surface-bg: #ffffff;
+  --glass-top: rgb(255 255 255 / 88%);
+  --glass-bottom: rgb(255 255 255 / 58%);
+  --glass-highlight: rgb(255 255 255 / 88%);
+  --glass-shadow: rgb(65 40 76 / 13%);
+  --glass-contact: rgb(65 40 76 / 6%);
+  --cell-bg: rgb(255 255 255 / 50%);
+  --recess-bg: rgb(72 42 91 / 6%);
+  --success: #167448;
+  --muted: #6e5e60;
+  --accent: #ed000c;
+  --accent-strong: #bf101c;
+  --accent-soft: #fff0f1;
+  --warning: #955d0a;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #151112;
+  --app-text: #f6eeee;
+  --backdrop-rose: #4b2539;
+  --backdrop-lavender: #292645;
+  --backdrop-cool: #1b2942;
+  --selection-bg: #ffadb1;
+  --selection-text: #2b1113;
+  --surface-bg: #261f2a;
+  --glass-top: rgb(47 39 53 / 92%);
+  --glass-bottom: rgb(29 24 35 / 76%);
+  --glass-highlight: rgb(255 235 255 / 13%);
+  --glass-shadow: rgb(0 0 0 / 34%);
+  --glass-contact: rgb(0 0 0 / 17%);
+  --cell-bg: rgb(255 238 253 / 5%);
+  --recess-bg: rgb(0 0 0 / 19%);
+  --success: #7de2ac;
+  --muted: #c4b1b4;
+  --accent: #ff959b;
+  --accent-strong: #ffadb2;
+  --accent-soft: #352022;
+  --warning: #f6bd60;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme] {
+    --glass-top: var(--surface-bg);
+    --glass-bottom: var(--surface-bg);
+  }
+}

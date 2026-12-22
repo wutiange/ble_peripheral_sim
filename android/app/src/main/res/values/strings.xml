@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BLE模拟</string>
+    <string name="ble_service_channel_name">BLE 外设运行状态</string>
+    <string name="ble_service_channel_description">保持 BLE 外设在后台持续广播和连接</string>
+    <string name="ble_service_stop_action">停止</string>
+    <string name="ble_service_release_action">释放 GATT</string>
+    <string name="web_ui_address">控制台地址</string>
+    <string name="web_ui_copy">复制</string>
+    <string name="web_ui_copied">控制台地址已复制</string>
+    <string name="web_ui_open">打开 Web UI</string>
+    <string name="web_ui_no_browser">找不到浏览器，请复制地址后打开。</string>
+    <string name="web_ui_waiting">正在等待控制服务提供地址。</string>
+    <string name="web_ui_retry">重试连接</string>
+    <string name="web_ui_permission_required">请授予附近设备和系统所需的局域网权限。</string>
+    <string name="web_ui_grant_permission">授予权限</string>
+</resources>

@@ -1,0 +1,35 @@
+.example-plugin {
+    color-scheme: dark;
+    color: #f6eeee;
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1rem;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.example-plugin[data-theme="light"] {
+    color-scheme: light;
+    color: #241a1b;
+}
+
+.example-plugin form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    align-items: end;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-radius: 0.75rem;
+}
+
+.example-plugin label {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.example-plugin :is(input, select, button) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem;
+    font: inherit;
+}

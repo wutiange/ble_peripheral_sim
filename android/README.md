@@ -1,0 +1,73 @@
+# BLE模拟（Android）
+
+Android 手机作为通用 BLE 外设执行器，内置 Web UI 和 Web 插件运行时。电脑或平板只需浏览器访问手机显示的地址。
+
+## 模块
+
+- `:app` — Android 应用、Compose 页面、前台 Service 与组合根
+- `:ble-core` — 通用 BLE/GATT 引擎、广播、连接、通知队列和 Profile 模型
+- `:plugin-host` — `.zip` Web 插件包校验与安装
+- `:webui` — HTTP 静态页面、WebSocket `ble-peripheral.v1`、插件页面路由和共享运行时
+- [`wutiange/ble_peripheral_plugin_core`](https://github.com/wutiange/ble_peripheral_plugin_core) — 通过 GitHub npm 依赖引入的插件契约、注解和运行时
+- `../plugins/` — Web 插件源码与 `.zip` 包
+
+## 使用流程
+
+1. 手机授权蓝牙和本地网络权限。
+2. App 启动前台 Service 和内置 Web 服务。
+3. 在电脑浏览器打开手机页面显示的带 token 地址。
+4. 上传 `.zip` Web 插件包。
+5. 安装成功后，在插件旁点击激活图标；Android 激活插件 Profile，并按 `advertisingPolicy` 决定是否开始广播。
+6. 插件可单独调用 `advertising.start()` / `advertising.stop()` 控制广播；激活不等于一定广播。
+7. 点击停用图标或激活另一个插件时，旧插件会停止广播、断开 central，并关闭运行时。
+
+## 插件包
+
+```text
+plugin.json
+profile.json
+README.md
+SHA256SUMS
+web/
+  plugin.js
+  plugin.css
+```
+
+`plugin.json` 使用：
+
+```json
+{
+  "runtime": {
+    "format": "web",
+    "apiVersion": 1,
+    "pluginCoreVersion": "0.1.0",
+    "entry": "plugin.js"
+  }
+}
+```
+
+安装包保存在应用私有目录 `filesDir/plugins/<pluginId>/`，不会写入 APK assets，也不再加载 DEX。插件入口由 WebUI 动态导入，并在同一页面环境内运行。
+
+## 版本兼容
+
+仓库根目录的 `version.json` 统一提供 App/WebUI 版本、`plugin-core` 版本和最低支持的 `plugin-core` 版本。测试期统一使用 `0.1.0`；插件构建脚本会把这些版本写入插件包的 `plugin.json`，WebUI 会标记并禁止激活不兼容插件。
+
+## 构建
+
+```bash
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+  ./gradlew :app:assembleDebug
+```
+
+运行模块测试：
+
+```bash
+./gradlew \
+  :ble-core:testDebugUnitTest \
+  :plugin-host:testDebugUnitTest \
+  :webui:testDebugUnitTest
+```
+
+## 安全
+
+Web UI 使用启动时生成的 Token 校验 HTTP 文档和 WebSocket。插件代码是可执行 Web 代码，只应安装可信来源的本地包，不要把控制端口直接暴露到公网。

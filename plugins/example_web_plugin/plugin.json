@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.bleperipheral.example.web",
+  "name": "Example",
+  "version": "0.1.0",
+  "description": "Example1 BLE peripheral web plugin",
+  "configFields": [],
+  "runtime": {
+    "format": "web",
+    "apiVersion": 1,
+    "pluginCoreVersion": "0.4.0",
+    "entry": "plugin.js"
+  }
+}

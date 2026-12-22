@@ -1,0 +1,21 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+.DS_Store
+
+# Generated Android/Gradle outputs
+build/
+/app/release/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# Packaged artifacts and signing material
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+keystore.properties

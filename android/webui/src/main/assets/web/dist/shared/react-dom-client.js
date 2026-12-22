@@ -1,0 +1,1 @@
+import{i as e}from"../assets/vendor-react.js";var t=e(),n=t.createRoot,r=t.hydrateRoot;export{n as createRoot,r as hydrateRoot};

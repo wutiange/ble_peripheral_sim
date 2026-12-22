@@ -1,0 +1,1 @@
+import{n as e}from"../assets/rolldown-runtime.js";import{a as t}from"../assets/vendor-react.js";var n=e(t(),1),{createPortal:r,flushSync:i,unstable_batchedUpdates:a,version:o}=n.default,s=n.default;export{r as createPortal,s as default,i as flushSync,a as unstable_batchedUpdates,o as version};

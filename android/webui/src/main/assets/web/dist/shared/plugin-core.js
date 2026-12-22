@@ -1,0 +1,1 @@
+export{i as CHARACTERISTIC_CODEC_NAMES,n as GATT_PROPERTY,s as IDLE_ADVERTISING_POLICY,l as PluginContext,m as PluginCoreError,c as advertising,r as createGattClient,u as createPluginContext,a as decodeCharacteristicValue,o as encodeCharacteristicValue,d as getPluginConnection,f as getPluginContext,p as installPluginContext,t as peripheral}from"../assets/vendor-misc.js";

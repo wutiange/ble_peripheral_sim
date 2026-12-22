@@ -1,0 +1,48 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  color: var(--app-text);
+  background: var(--app-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--app-bg);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  height: auto;
+  margin: 0;
+  background:
+    radial-gradient(ellipse 42rem 29rem at 92% 10rem, var(--backdrop-rose), transparent),
+    radial-gradient(ellipse 34rem 28rem at 5% 29rem, var(--backdrop-lavender), transparent),
+    radial-gradient(ellipse 32rem 32rem at 72% 45rem, var(--backdrop-cool), transparent),
+    var(--app-bg);
+  color: var(--app-text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+::selection {
+  color: var(--selection-text);
+  background: var(--selection-bg);
+}

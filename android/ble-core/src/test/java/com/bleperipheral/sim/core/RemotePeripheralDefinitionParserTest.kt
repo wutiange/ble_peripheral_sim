@@ -3,6 +3,7 @@ package com.bleperipheral.sim.core
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,6 +62,13 @@ class RemotePeripheralDefinitionParserTest {
         }.exceptionOrNull()
 
         assertTrue(error is IllegalArgumentException)
+    }
+
+    @Test
+    fun `宽松十六进制解析遇到非法输入返回 null`() {
+        assertArrayEquals(byteArrayOf(1, 2), "0102".decodeHexOrNull())
+        assertNull("0".decodeHexOrNull())
+        assertNull("01ZZ".decodeHexOrNull())
     }
 
     @Test

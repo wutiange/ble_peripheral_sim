@@ -1,21 +1,2 @@
-*.iml
-.gradle/
-.kotlin/
-.idea/
-.DS_Store
-
-# Generated Android/Gradle outputs
-build/
+# Android-specific generated output; shared patterns live in the root .gitignore.
 /app/release/
-captures/
-.externalNativeBuild/
-.cxx/
-local.properties
-
-# Packaged artifacts and signing material
-*.apk
-*.aab
-*.idsig
-*.jks
-*.keystore
-keystore.properties

@@ -29,9 +29,9 @@ import type { PluginTheme } from '@ble-peripheral/plugin-core'
 import zhCN from 'antd/locale/zh_CN'
 import './App.css'
 import { PluginListItem } from './PluginListItem'
-import { errorMessage, formatBytes, MAX_PLUGIN_BYTES } from './lib/controlClient'
-import { downloadPluginPackageFromUrl } from './lib/pluginUrlImport'
+import { errorMessage, MAX_PLUGIN_BYTES } from './lib/controlClient'
 import { useControlClient } from './lib/useControlClient'
+import { usePluginInstaller } from './lib/usePluginInstaller'
 import {
   activatePluginRuntime,
   loadPluginRuntime,
@@ -44,12 +44,6 @@ import type { ConnectionStatus, InstalledPlugin } from './types'
 const { Content } = Layout
 const { Dragger } = Upload
 const { Text } = Typography
-
-type InstallStatus =
-  | { type: 'idle'; message: string }
-  | { type: 'downloading'; message: string; percent: number | null }
-  | { type: 'uploading'; message: string }
-  | { type: 'error'; message: string }
 
 const CONNECTION_LABELS: Record<ConnectionStatus, string> = {
   connected: '控制端已连接',
@@ -156,17 +150,20 @@ function ControlDashboard({
   const [startingPluginId, setStartingPluginId] = useState<string | null>(null)
   const [stoppingPluginId, setStoppingPluginId] = useState<string | null>(null)
   const [deletingPluginId, setDeletingPluginId] = useState<string | null>(null)
-  const [uploading, setUploading] = useState(false)
-  const [importingFromUrl, setImportingFromUrl] = useState(false)
-  const [pluginUrl, setPluginUrl] = useState('')
-  const [uploadProgress, setUploadProgress] = useState(0)
-  const [uploadStatus, setUploadStatus] = useState<InstallStatus>({ type: 'idle', message: '' })
+  const {
+    status: installStatus,
+    pluginUrl,
+    setPluginUrl,
+    busy: installBusy,
+    installFile,
+    announceInstallResult,
+    installFromUrl,
+  } = usePluginInstaller(uploadPlugin, message)
   const loadedPluginRef = useRef<LoadedPluginRuntime | null>(null)
   const startingPluginIdRef = useRef<string | null>(null)
   const mountedRef = useRef(true)
 
   const connected = status === 'connected'
-  const installBusy = uploading || importingFromUrl
   const hasSingleWebSession = state?.webUiSessionCount === 1
   const canChangeActivation =
     connected && hasSingleWebSession && startingPluginId === null && stoppingPluginId === null
@@ -378,55 +375,6 @@ function ControlDashboard({
     return true
   }
 
-  const installPluginFile = useCallback(
-    async (file: File) => {
-      setUploading(true)
-      setUploadProgress(0)
-      setUploadStatus({
-        type: 'uploading',
-        message: `准备上传 ${file.name}（${formatBytes(file.size)}）`,
-      })
-
-      try {
-        const result = await uploadPlugin(file, (percent) => {
-          setUploadProgress(percent)
-          setUploadStatus({
-            type: 'uploading',
-            message:
-              percent >= 100
-                ? '上传完成，正在校验并安装插件…'
-                : `正在上传 ${file.name}（${percent}%）`,
-          })
-        })
-        setUploadProgress(100)
-        setUploadStatus({ type: 'idle', message: '' })
-        return result
-      } catch (error) {
-        const text = errorMessage(error)
-        setUploadStatus({ type: 'error', message: `上传失败：${text}` })
-        throw new Error(text)
-      } finally {
-        setUploading(false)
-      }
-    },
-    [uploadPlugin],
-  )
-
-  const announceInstallResult = useCallback(
-    (result: Awaited<ReturnType<typeof uploadPlugin>>, fallbackName: string) => {
-      if (result.plugin?.compatible === false) {
-        message.warning(
-          `${result.plugin.name} 已安装，但与当前 WebUI 不兼容：${
-            result.plugin.compatibilityError || `需要 plugin-core ${result.plugin.runtime.pluginCoreVersion || '—'}`
-          }`,
-        )
-      } else {
-        message.success(`插件安装成功：${result.plugin?.name ?? fallbackName}`)
-      }
-    },
-    [message],
-  )
-
   const customUploadRequest: UploadProps['customRequest'] = async ({
     file,
     onError,
@@ -434,13 +382,13 @@ function ControlDashboard({
   }) => {
     if (!(file instanceof File)) {
       const error = new Error('无法读取插件文件')
-      setUploadStatus({ type: 'error', message: error.message })
+      message.error(error.message)
       onError?.(error)
       return
     }
 
     try {
-      const result = await installPluginFile(file)
+      const result = await installFile(file)
       announceInstallResult(result, file.name)
       onSuccess?.(result)
     } catch (error) {
@@ -453,53 +401,7 @@ function ControlDashboard({
   const handleInstallFromUrl = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!connected || installBusy) return
-
-    const value = pluginUrl.trim()
-    if (value.length === 0) {
-      message.warning('请输入插件 URL')
-      return
-    }
-
-    const sourceHost = (() => {
-      try {
-        return new URL(value).host
-      } catch {
-        return '远程地址'
-      }
-    })()
-
-    setImportingFromUrl(true)
-    setUploadStatus({
-      type: 'downloading',
-      message: `正在下载 ${sourceHost} 的插件包…`,
-      percent: null,
-    })
-
-    try {
-      const file = await downloadPluginPackageFromUrl(value, (receivedBytes, totalBytes) => {
-        const percent =
-          totalBytes !== null && totalBytes > 0
-            ? Math.min(100, Math.floor((receivedBytes / totalBytes) * 100))
-            : null
-        setUploadStatus({
-          type: 'downloading',
-          message:
-            percent === null
-              ? `正在下载 ${sourceHost}（${formatBytes(receivedBytes)}）`
-              : `正在下载 ${sourceHost}（${percent}%）`,
-          percent,
-        })
-      })
-      const result = await installPluginFile(file)
-      announceInstallResult(result, file.name)
-      setPluginUrl('')
-    } catch (error) {
-      const text = errorMessage(error)
-      setUploadStatus({ type: 'error', message: `从 URL 安装失败：${text}` })
-      message.error(`从 URL 安装失败：${text}`)
-    } finally {
-      setImportingFromUrl(false)
-    }
+    await installFromUrl()
   }
 
   const renderPlugin = (plugin: InstalledPlugin) => (
@@ -713,34 +615,39 @@ function ControlDashboard({
                   type="primary"
                   htmlType="submit"
                   icon={<DownloadOutlined />}
-                  loading={importingFromUrl}
+                  loading={
+                    installStatus.type === 'downloading' ||
+                    (installStatus.type === 'uploading' && installStatus.source === 'url')
+                  }
                   disabled={!connected || installBusy || pluginUrl.trim().length === 0}
                 >
                   从 URL 安装
                 </Button>
               </form>
-              {(uploadStatus.type === 'downloading' || uploadStatus.type === 'uploading') && (
+              {(installStatus.type === 'downloading' || installStatus.type === 'uploading') && (
                 <div className="upload-progress" role="status">
                   <Flex justify="space-between" align="center" gap={12}>
-                    <Text>{uploadStatus.message}</Text>
-                    {uploadStatus.type === 'uploading' && <Text>{uploadProgress}%</Text>}
-                    {uploadStatus.type === 'downloading' && uploadStatus.percent !== null && (
-                      <Text>{uploadStatus.percent}%</Text>
+                    <Text>{installStatus.message}</Text>
+                    {installStatus.type === 'uploading' && (
+                      <Text>{installStatus.percent}%</Text>
+                    )}
+                    {installStatus.type === 'downloading' && installStatus.percent !== null && (
+                      <Text>{installStatus.percent}%</Text>
                     )}
                   </Flex>
                   <Progress
                     percent={
-                      uploadStatus.type === 'uploading'
-                        ? uploadProgress
-                        : (uploadStatus.percent ?? 0)
+                      installStatus.type === 'uploading'
+                        ? installStatus.percent
+                        : (installStatus.percent ?? 0)
                     }
                     status="active"
                     showInfo={false}
                   />
                 </div>
               )}
-              {uploadStatus.type === 'error' && (
-                <Alert className="panel-alert" type="error" showIcon title={uploadStatus.message} />
+              {installStatus.type === 'error' && (
+                <Alert className="panel-alert" type="error" showIcon title={installStatus.message} />
               )}
               <p className="upload-note">
                 <SafetyCertificateOutlined aria-hidden="true" />

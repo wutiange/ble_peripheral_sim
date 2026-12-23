@@ -189,12 +189,8 @@ object RemotePeripheralDefinitionParser {
     private fun String.decodeHex(path: String): ByteArray {
         if (isEmpty()) return ByteArray(0)
         require(length % 2 == 0) { "$path 必须是偶数长度十六进制" }
-        return ByteArray(length / 2) { index ->
-            val high = Character.digit(this[index * 2], 16)
-            val low = Character.digit(this[index * 2 + 1], 16)
-            require(high >= 0 && low >= 0) { "$path 包含非十六进制字符" }
-            ((high shl 4) or low).toByte()
-        }
+        return decodeHexOrNull()
+            ?: throw IllegalArgumentException("$path 包含非十六进制字符")
     }
 }
 

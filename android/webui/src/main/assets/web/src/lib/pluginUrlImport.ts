@@ -7,6 +7,14 @@ export type PluginDownloadProgress = (
   totalBytes: number | null,
 ) => void
 
+export function pluginUrlHost(value: string): string {
+  try {
+    return parsePluginUrl(value).host
+  } catch {
+    return '远程地址'
+  }
+}
+
 export async function downloadPluginPackageFromUrl(
   value: string,
   onProgress?: PluginDownloadProgress,

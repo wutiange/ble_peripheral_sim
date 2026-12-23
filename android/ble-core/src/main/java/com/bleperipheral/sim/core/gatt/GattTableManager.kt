@@ -195,15 +195,12 @@ internal fun BlePeripheralServer.scheduleAdvertisingAfterRegistration(sessionId:
 }
 
 internal fun BlePeripheralServer.indexProfile(profile: GattProfileSpec) {
-    characteristicSpecs = profile.services
-        .flatMap { it.characteristics }
-        .associateBy { it.uuid }
+    val characteristics = profile.services.flatMap { it.characteristics }
+    characteristicSpecs = characteristics.associateBy { it.uuid }
     descriptorSpecs = buildMap {
-        profile.services.forEach { service ->
-            service.characteristics.forEach { characteristic ->
-                characteristic.descriptors.forEach { descriptor ->
-                    put(DescriptorKey(characteristic.uuid, descriptor.uuid), descriptor)
-                }
+        characteristics.forEach { characteristic ->
+            characteristic.descriptors.forEach { descriptor ->
+                put(DescriptorKey(characteristic.uuid, descriptor.uuid), descriptor)
             }
         }
     }
@@ -214,16 +211,13 @@ internal fun BlePeripheralServer.indexProfile(profile: GattProfileSpec) {
         }
     }
     characteristicValues.clear()
-    profile.services
-        .flatMap { it.characteristics }
-        .forEach { characteristic ->
-            characteristic.initialValue?.let {
-                characteristicValues[characteristic.uuid] = it.copyOf()
-            }
+    characteristics.forEach { characteristic ->
+        characteristic.initialValue?.let {
+            characteristicValues[characteristic.uuid] = it.copyOf()
         }
+    }
     subscriptions.clear()
-    profile.services
-        .flatMap { it.characteristics }
+    characteristics
         .filter { it.properties and NOTIFY_OR_INDICATE_MASK != 0 }
         .forEach { subscriptions[it.uuid] = AtomicBoolean(false) }
     characteristicObjects.clear()

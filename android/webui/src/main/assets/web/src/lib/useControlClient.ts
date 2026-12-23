@@ -76,17 +76,25 @@ export function useControlClient(token: string, themeMode: PluginTheme) {
     themeListeners.current.forEach((listener) => listener(themeMode))
   }, [themeMode])
 
+  const clientOrThrow = useCallback((): ControlClient => {
+    const client = clientRef.current
+    if (!client) throw new Error('WebSocket 未连接')
+    return client
+  }, [])
+
   const pluginRequest = useCallback(
     async (
       type: string,
       fields: Record<string, unknown> = {},
       timeoutMs?: number,
     ): Promise<Record<string, unknown>> => {
-      const client = clientRef.current
-      if (!client?.connected) throw new Error('WebSocket 未连接')
-      return (await client.request(type, fields, timeoutMs)) as unknown as Record<string, unknown>
+      return (await clientOrThrow().request(
+        type,
+        fields,
+        timeoutMs,
+      )) as unknown as Record<string, unknown>
     },
-    [],
+    [clientOrThrow],
   )
 
   const pluginConnection = useMemo<PluginClientConnection>(
@@ -157,54 +165,58 @@ export function useControlClient(token: string, themeMode: PluginTheme) {
   }, [refresh, token, updateStatus])
 
   const disconnectCentral = useCallback(async () => {
-    const client = clientRef.current
-    if (!client?.connected) throw new Error('WebSocket 未连接')
-    await client.request('disconnect')
+    await clientOrThrow().request('disconnect')
     writeControlLog('已请求断开 central', 'success')
-  }, [])
+  }, [clientOrThrow])
+
+  const runPluginMutation = useCallback(
+    async (
+      type: string,
+      pluginId: string,
+      logMessage: string,
+      level: LogLevel = 'success',
+    ) => {
+      const response = await clientOrThrow().request<PluginsResponse>(type, { pluginId })
+      const nextPlugins = response.plugins ?? []
+      setPlugins(nextPlugins)
+      writeControlLog(logMessage, level)
+      return nextPlugins
+    },
+    [clientOrThrow],
+  )
 
   const activatePlugin = useCallback(
-    async (pluginId: string) => {
-      const client = clientRef.current
-      if (!client?.connected) throw new Error('WebSocket 未连接')
-      const response = await client.request<PluginsResponse>('activate_plugin', { pluginId })
-      setPlugins(response.plugins ?? [])
-      writeControlLog(`插件已激活：${pluginId}`, 'success')
-      return response.plugins ?? []
-    },
-    [],
+    (pluginId: string) => runPluginMutation(
+      'activate_plugin',
+      pluginId,
+      `插件已激活：${pluginId}`,
+    ),
+    [runPluginMutation],
   )
 
   const deletePlugin = useCallback(
-    async (pluginId: string) => {
-      const client = clientRef.current
-      if (!client?.connected) throw new Error('WebSocket 未连接')
-      const response = await client.request<PluginsResponse>('delete_plugin', { pluginId })
-      setPlugins(response.plugins ?? [])
-      writeControlLog(`插件已删除：${pluginId}`, 'warning')
-      return response.plugins ?? []
-    },
-    [],
+    (pluginId: string) => runPluginMutation(
+      'delete_plugin',
+      pluginId,
+      `插件已删除：${pluginId}`,
+      'warning',
+    ),
+    [runPluginMutation],
   )
 
   const deactivatePlugin = useCallback(
-    async (pluginId: string) => {
-      const client = clientRef.current
-      if (!client?.connected) throw new Error('WebSocket 未连接')
-      const response = await client.request<PluginsResponse>('deactivate_plugin', { pluginId })
-      setPlugins(response.plugins ?? [])
-      writeControlLog(`插件已停用：${pluginId}`, 'warning')
-      return response.plugins ?? []
-    },
-    [],
+    (pluginId: string) => runPluginMutation(
+      'deactivate_plugin',
+      pluginId,
+      `插件已停用：${pluginId}`,
+      'warning',
+    ),
+    [runPluginMutation],
   )
 
   const uploadPlugin = useCallback(
     async (file: File, onProgress: (percent: number) => void) => {
-      const client = clientRef.current
-      if (!client?.connected) throw new Error('WebSocket 未连接')
-
-      const response = await client.uploadPackage(file, onProgress)
+      const response = await clientOrThrow().uploadPackage(file, onProgress)
       const nextPlugins = response.plugins ?? []
       setPlugins(nextPlugins)
       const installed = response.plugin
@@ -214,7 +226,7 @@ export function useControlClient(token: string, themeMode: PluginTheme) {
         plugins: nextPlugins,
       }
     },
-    [],
+    [clientOrThrow],
   )
 
   return {

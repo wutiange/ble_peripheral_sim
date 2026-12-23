@@ -40,7 +40,7 @@ web/
   "runtime": {
     "format": "web",
     "apiVersion": 1,
-    "pluginCoreVersion": "0.1.0",
+    "pluginCoreVersion": "0.4.3",
     "entry": "plugin.js"
   }
 }
@@ -50,7 +50,9 @@ web/
 
 ## 版本兼容
 
-仓库根目录的 `version.json` 统一提供 App/WebUI 版本、`plugin-core` 版本和最低支持的 `plugin-core` 版本。测试期统一使用 `0.1.0`；插件构建脚本会把这些版本写入插件包的 `plugin.json`，WebUI 会标记并禁止激活不兼容插件。
+仓库根目录的 `version.json` 统一提供 App/WebUI 版本以及当前和最低支持的
+`plugin-core` 版本。插件通过 GitHub 标签依赖 `plugin-core`，打包 CLI 会把实际
+版本写入 `plugin.json.runtime.pluginCoreVersion`；WebUI 会标记并禁止激活不兼容插件。
 
 ## 构建
 

@@ -108,6 +108,11 @@ export async function loadPluginRuntime(
   const gate = createPluginEventGate(connection)
   const context = createPluginContext(gate.connection)
   const uninstallContext = installPluginContext(context)
+  const release = () => {
+    context.close()
+    uninstallContext()
+    gate.close()
+  }
   try {
     const module = (await import(
       /* @vite-ignore */ pluginEntryUrl(plugin).toString()
@@ -125,17 +130,16 @@ export async function loadPluginRuntime(
       context,
       gate,
       dispose: () => {
-        initializedCleanup?.()
-        module.dispose?.()
-        context.close()
-        uninstallContext()
-        gate.close()
+        try {
+          initializedCleanup?.()
+          module.dispose?.()
+        } finally {
+          release()
+        }
       },
     }
   } catch (error) {
-    context.close()
-    uninstallContext()
-    gate.close()
+    release()
     throw error
   }
 }

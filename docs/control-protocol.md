@@ -2,8 +2,8 @@
 
 The Android peripheral hosts its own Web UI and WebSocket endpoint.
 
-SmartChair traffic between the BLE central and the simulated peripheral is a
-separate protocol. See [SmartChair BLE protocol](smart-wheelchair-ble-protocol.md).
+The WebSocket control protocol is separate from the BLE/GATT traffic defined by
+the installed plugin profile.
 
 ## HTTP UI
 
@@ -185,6 +185,8 @@ the profile's `advertisingPolicy` is applied. The plugin entry includes
 
 Activation itself does not imply advertising when no policy is configured.
 `advertising.start()` and `advertising.stop()` are separate plugin operations.
+`start_plugin` and `stop_plugin` are accepted as compatibility aliases for
+`activate_plugin` and `deactivate_plugin`.
 The WebUI keeps the runtime alive when the page is closed; opening the page only
 mounts the view. If the WebUI reloads while a plugin is active, it reloads that
 plugin runtime from the active plugin list.
@@ -194,6 +196,10 @@ plugin runtime from the active plugin list.
 ```json
 { "type": "deactivate_plugin", "requestId": "UUID", "pluginId": "com.example.plugin" }
 ```
+
+Deactivates the plugin, stops advertising, disconnects the central, clears the
+active plugin, and returns the refreshed `plugins` state. The WebUI closes that
+plugin's runtime after this request succeeds.
 
 ### get_active_profile
 
@@ -210,7 +216,7 @@ Plugins use this as the source when applying dynamic Profile overrides.
   "requestId": "UUID",
   "ok": true,
   "pluginId": "com.example.plugin",
-  "profile": { "deviceName": "SmartChair_3003" }
+  "profile": { "deviceName": "Example_3003" }
 }
 ```
 
@@ -220,7 +226,7 @@ Plugins use this as the source when applying dynamic Profile overrides.
 {
   "type": "reconfigure_peripheral",
   "requestId": "UUID",
-  "profile": { "deviceName": "SmartChair_9999" }
+  "profile": { "deviceName": "Example_9999" }
 }
 ```
 
@@ -231,10 +237,6 @@ If the new Profile fails to start, the native host attempts to restore the
 previous Profile and returns an error. Dynamic overrides apply to the current
 plugin activation; activating the plugin again starts from its packaged
 `profile.json`.
-
-Deactivates the plugin, stops advertising, disconnects the central, clears the
-active plugin, and returns the refreshed `plugins` state. The WebUI closes that
-plugin's runtime after this request succeeds.
 
 Automatic GATT Service Changed/cache invalidation is not enabled yet. For
 nRF Connect/iOS testing, forget the device when the GATT cache is stale.
@@ -354,7 +356,10 @@ The server broadcasts:
 ## Security
 
 - The startup token protects LAN access to the HTML entry point and WebSocket.
-- The service accepts IPv4 loopback and LAN connections on port `43023`.
+- The service listens on IPv4 interfaces on port `43023`; LAN clients require
+  the startup token, while trusted loopback access may omit it.
 - Plugin uploads are size-limited and extracted with a filename allowlist.
-- Web plugin code executes in the browser and must only be installed from trusted local packages.
+- Web plugin code executes in the browser and must only be installed from
+  trusted sources. URL imports are subject to browser CORS and should use
+  trusted hosts.
 - Current transport is HTTP/WS for local testing; use HTTPS/WSS and stronger pairing before exposing outside a trusted network.

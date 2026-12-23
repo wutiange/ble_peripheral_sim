@@ -30,16 +30,13 @@ Installed packages are stored under app-private
 
 `version.json` supplies the Android app and WebUI release versions, plus the
 `plugin-core` version they require. The example plugin uses the WebUI version.
-The Smart Wheelchair plugin now lives in the separate private repository
-`wutiange/smart_wheelchair_web_plugin` and manages its own `plugin.json` and
-`package.json` versions.
 
 The `plugin-core package` CLI records the actual `plugin-core` package version
 in `plugin.json.runtime.pluginCoreVersion`. A plugin is compatible while its
 `pluginCoreVersion` is between
-`minimumPluginCoreVersion` and the WebUI's current `pluginCoreVersion`.
-WebUI now requires SDK `0.3.0`. Rebuild and repackage plugins built with an
-older SDK. Migrate plugins that use decorators to the generated GATT API first.
+`minimumPluginCoreVersion` and the WebUI's current `pluginCoreVersion` in
+`version.json`. Rebuild and repackage plugins built outside that range.
+Migrate plugins that use decorators to the generated GATT API first.
 
 ## Example Web Plugin
 

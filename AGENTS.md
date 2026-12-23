@@ -13,7 +13,6 @@
 External repositories:
 
 - `https://github.com/wutiange/ble_peripheral_plugin_core` — public shared TypeScript GATT API and plugin runtime, consumed as a pinned GitHub npm dependency.
-- `https://github.com/wutiange/smart_wheelchair_web_plugin` — private SmartChair simulator plugin; do not recreate it inside this repository.
 
 The `app` module depends on `ble-core`, `plugin-host`, and `webui`; `webui`
 depends on `plugin-host` for the shared plugin package contract. Lower-level
@@ -29,7 +28,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ./gradlew :app:assembleDebug       # Build the debug APK
 ./gradlew :app:installDebug        # Install on a connected device
 ./gradlew :app:lintDebug           # Run Android lint
-./gradlew :ble-core:testDebugUnitTest :plugin-host:testDebugUnitTest :webui:testDebugUnitTest
+./gradlew :app:testDebugUnitTest :ble-core:testDebugUnitTest :plugin-host:testDebugUnitTest :webui:testDebugUnitTest
 ```
 
 Plugin build and test commands:
@@ -57,4 +56,7 @@ Use concise imperative Conventional Commit subjects, such as `feat: add web plug
 
 ## Security & Configuration
 
-The Web UI installs and serves executable web-plugin code. Preserve token checks and LAN-only binding. Do not commit `local.properties`, signing material, logs, or Gradle build directories, and do not expose the control server publicly.
+The Web UI installs and serves executable web-plugin code. Preserve token checks
+and the loopback/LAN access policy. Do not commit `local.properties`, signing
+material, logs, or Gradle build directories, and do not expose the control
+server outside a trusted network.

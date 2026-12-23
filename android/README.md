@@ -16,7 +16,7 @@ Android 手机作为通用 BLE 外设执行器，内置 Web UI 和 Web 插件运
 1. 手机授权蓝牙和本地网络权限。
 2. App 启动前台 Service 和内置 Web 服务。
 3. 在电脑浏览器打开手机页面显示的带 token 地址。
-4. 上传 `.zip` Web 插件包。
+4. 上传 `.zip` Web 插件包，或在“安装插件”区域粘贴 HTTP(S) URL。
 5. 安装成功后，在插件旁点击激活图标；Android 激活插件 Profile，并按 `advertisingPolicy` 决定是否开始广播。
 6. 插件可单独调用 `advertising.start()` / `advertising.stop()` 控制广播；激活不等于一定广播。
 7. 点击停用图标或激活另一个插件时，旧插件会停止广播、断开 central，并关闭运行时。
@@ -84,6 +84,7 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 
 ```bash
 ./gradlew \
+  :app:testDebugUnitTest \
   :ble-core:testDebugUnitTest \
   :plugin-host:testDebugUnitTest \
   :webui:testDebugUnitTest
@@ -91,4 +92,6 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 
 ## 安全
 
-Web UI 使用启动时生成的 Token 校验 HTTP 文档和 WebSocket。插件代码是可执行 Web 代码，只应安装可信来源的本地包，不要把控制端口直接暴露到公网。
+Web UI 对 LAN 请求使用启动时生成的 Token 校验 HTTP 文档和 WebSocket；可信
+loopback 连接且 Origin 匹配时可免 Token。插件代码是可执行 Web 代码，只应安装
+可信来源的插件包，不要把控制端口暴露到公网。

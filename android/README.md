@@ -18,6 +18,7 @@ Android 手机作为通用 BLE 外设执行器，内置 Web UI 和 Web 插件运
 1. 手机授权蓝牙和本地网络权限。
 2. App 启动前台 Service 和内置 Web 服务。
 3. 点击手机上的 **打开** 在应用内 WebView 中显示 Web UI，或在电脑浏览器打开手机页面显示的带 token 地址。
+   应用内 WebView 默认避开状态栏、导航栏、刘海和软键盘；只有明确声明全屏安全区的页面才会绘制到状态栏后面。
 4. 上传 `.zip` Web 插件包，或在“安装插件”区域粘贴 HTTP(S) URL。
 5. 安装成功后，在插件旁点击激活图标；Android 激活插件 Profile，并按 `advertisingPolicy` 决定是否开始广播。
 6. 插件可单独调用 `advertising.start()` / `advertising.stop()` 控制广播；激活不等于一定广播。

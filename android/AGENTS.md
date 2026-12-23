@@ -51,6 +51,9 @@ assets. Android no longer loads DEX plugin code.
 
 - The open action launches `WebUiActivity`; it must load the tokenized loopback
   URL on `127.0.0.1:43023`, not an arbitrary URL or external browser.
+- `WebUiWebView` keeps Web content inside the status bar, navigation bar,
+  display cutout, and IME safe area by default. Only a page that explicitly
+  handles those insets may opt in with `EXTRA_DRAW_BEHIND_SYSTEM_BARS`.
 - The WebView may enable JavaScript and DOM storage for the bundled UI. Plugin
   file chooser support is required for local `.zip` installation.
 - Cleartext HTTP is enabled only because the bundled local control server uses

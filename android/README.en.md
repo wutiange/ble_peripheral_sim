@@ -18,6 +18,7 @@ The Android phone acts as a generic BLE peripheral executor with a built-in Web 
 1. Grant Bluetooth and local-network permissions on the phone.
 2. The app starts the foreground Service and built-in Web server.
 3. Select **打开** to display the Web UI in the in-app WebView, or open the tokenized address shown by the app in a desktop browser.
+   The in-app WebView stays clear of system bars, display cutouts, and the keyboard by default; only pages that explicitly handle safe areas draw behind the status bar.
 4. Upload a `.zip` web-plugin package, or paste an HTTP(S) URL in the **Install plugin** area.
 5. After installation, click the activation icon. Android activates the plugin Profile and decides whether to advertise according to `advertisingPolicy`.
 6. Plugins can use `advertising.start()` / `advertising.stop()` to control advertising; activation does not necessarily mean advertising.

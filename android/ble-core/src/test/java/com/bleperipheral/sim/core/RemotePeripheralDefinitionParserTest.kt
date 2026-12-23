@@ -40,7 +40,8 @@ class RemotePeripheralDefinitionParserTest {
         val definition = RemotePeripheralDefinitionParser.parse(
             JSONObject(PERIPHERAL_JSON.replace(
                 "\"deviceName\": \"TestPeripheral\"",
-                "\"deviceName\": \"TestPeripheral\", \"advertisingPolicy\": { \"preset\": \"idle\" }",
+                "\"deviceName\": \"TestPeripheral\", " +
+                    "\"advertisingPolicy\": { \"preset\": \" idle \", \"restartDelayMs\": 1200 }",
             )),
         )
 
@@ -48,6 +49,7 @@ class RemotePeripheralDefinitionParserTest {
         assertTrue(definition.advertisingPolicy.startOnActivate)
         assertTrue(definition.advertisingPolicy.stopOnConnect)
         assertTrue(definition.advertisingPolicy.restartOnDisconnect)
+        assertEquals(1200L, definition.advertisingPolicy.restartDelayMs)
     }
 
     @Test

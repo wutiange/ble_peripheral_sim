@@ -62,7 +62,6 @@ object TestProfiles {
         name = "Test Peripheral",
         version = "1.0.0",
         deviceName = deviceName,
-        stopAdvertisingOnConnect = false,
         advertisingPolicy = AdvertisingPolicySpec(),
         profile = profile,
     )

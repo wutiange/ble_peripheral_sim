@@ -2,6 +2,8 @@ package com.bleperipheral.sim.webui
 
 import android.content.Context
 import android.util.Base64
+import com.bleperipheral.sim.plugin.PluginPackageContract
+import com.bleperipheral.sim.plugin.PluginPaths
 import java.io.File
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -282,7 +284,7 @@ class WebUiServer(
 
         val relativePath = when (path) {
             "/", "/index.html" -> "index.html"
-            else -> path.removePrefix("/").takeIf(::isSafeAssetPath)
+            else -> path.removePrefix("/").takeIf(PluginPaths::isSafeRelativePath)
         }
         if (relativePath == null) {
             writeHttpResponse(output, 404, "Not Found", "text/plain", "not found")
@@ -315,7 +317,7 @@ class WebUiServer(
             writeHttpResponse(output, 404, "Not Found", "text/plain", "not found")
             return
         }
-        val pluginId = segments[1].takeIf(::isSafePluginId)
+        val pluginId = segments[1].takeIf(PluginPaths::isSafeDirectoryName)
         if (pluginId == null) {
             writeHttpResponse(output, 404, "Not Found", "text/plain", "not found")
             return
@@ -326,7 +328,7 @@ class WebUiServer(
             writeHttpResponse(output, 404, "Not Found", "text/plain", "not found")
             return
         }
-        val webRoot = File(pluginDir, PLUGIN_WEB_ROOT).canonicalFile
+        val webRoot = File(pluginDir, PluginPackageContract.WEB_ROOT).canonicalFile
         if (!webRoot.toPath().startsWith(pluginDir.toPath()) || !webRoot.isDirectory) {
             writeHttpResponse(output, 404, "Not Found", "text/plain", "not found")
             return
@@ -334,7 +336,7 @@ class WebUiServer(
 
         val requested = segments.drop(2).filter(String::isNotBlank).joinToString("/")
         val relativePath = if (requested.isBlank()) pluginEntryPath(pluginDir) else requested
-        if (relativePath == null || !isSafeAssetPath(relativePath)) {
+        if (relativePath == null || !PluginPaths.isSafeRelativePath(relativePath)) {
             writeHttpResponse(output, 404, "Not Found", "text/plain", "not found")
             return
         }
@@ -358,24 +360,16 @@ class WebUiServer(
         manifest
             .getJSONObject("runtime")
             .optString("entry")
-            .takeIf(::isSafeAssetPath)
+            .takeIf(PluginPaths::isSafeRelativePath)
     }.getOrNull()
 
     private fun isPluginDocumentPath(path: String): Boolean {
         if (!path.startsWith("/plugins/")) return false
         if (path.endsWith("/")) return true
         val segments = path.removePrefix("/").split('/')
-        if (segments.size < 2 || !isSafePluginId(segments[1])) return false
+        if (segments.size < 2 || !PluginPaths.isSafeDirectoryName(segments[1])) return false
         return segments.size == 2 || segments.last().endsWith(".html", ignoreCase = true)
     }
-
-    private fun isSafePluginId(value: String): Boolean =
-        value.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*"))
-
-    private fun isSafeAssetPath(path: String): Boolean =
-        path.isNotBlank() &&
-            '\\' !in path &&
-            path.split('/').none { it.isEmpty() || it == "." || it == ".." }
 
     private fun contentTypeFor(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
         "html" -> "text/html; charset=utf-8"
@@ -511,7 +505,6 @@ class WebUiServer(
 
         private const val WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         private const val PLUGINS_ROUTE = "plugins"
-        private const val PLUGIN_WEB_ROOT = "web"
         private const val CONTROL_SUBPROTOCOL = "ble-peripheral.v1"
         private const val MAX_HTTP_HEADER_BYTES = 16 * 1024
         private const val MAX_TEXT_MESSAGE_BYTES = 1024 * 1024

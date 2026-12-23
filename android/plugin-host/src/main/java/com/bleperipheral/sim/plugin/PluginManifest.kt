@@ -127,7 +127,7 @@ data class InstalledPlugin(
     val webRoot: File get() = File(directory, WEB_ROOT)
 
     companion object {
-        const val WEB_ROOT = "web"
+        const val WEB_ROOT = PluginPackageContract.WEB_ROOT
     }
 }
 

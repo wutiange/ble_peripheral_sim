@@ -107,7 +107,7 @@ The browser sends package bytes in order, normally 64 KiB per frame. Only one up
 
 Android verifies:
 
-- declared package size
+- `uploadId` and declared package size match `plugin_begin`
 - optional SHA-256
 - ZIP entry allowlist
 - `SHA256SUMS` for every payload file

@@ -15,7 +15,9 @@ class PluginPackageInstaller(
 
     fun install(packageFile: File): InstalledPlugin = synchronized(installLock) {
         require(packageFile.isFile) { "插件包不存在" }
-        require(packageFile.length() in 1..MAX_PACKAGE_BYTES) { "插件包大小不合法" }
+        require(packageFile.length() in 1..PluginPackageContract.MAX_PACKAGE_BYTES) {
+            "插件包大小不合法"
+        }
         require(pluginsRoot.exists() || pluginsRoot.mkdirs()) { "无法创建插件目录" }
 
         val tempDir = File(pluginsRoot, ".install-${UUID.randomUUID()}").apply {
@@ -75,13 +77,15 @@ class PluginPackageInstaller(
             InstalledPlugin(
                 manifest = manifest,
                 directory = directory,
-                profileFile = File(directory, PROFILE_FILE),
+                profileFile = File(directory, PluginPackageContract.PROFILE_FILE),
             )
         }.getOrNull()
 
     private fun requireWebLayout(directory: File, manifest: PluginManifest) {
-        require(File(directory, PROFILE_FILE).isFile) { "插件包缺少 $PROFILE_FILE" }
-        val webRoot = File(directory, InstalledPlugin.WEB_ROOT)
+        require(File(directory, PluginPackageContract.PROFILE_FILE).isFile) {
+            "插件包缺少 ${PluginPackageContract.PROFILE_FILE}"
+        }
+        val webRoot = File(directory, PluginPackageContract.WEB_ROOT)
         require(webRoot.isDirectory) { "插件包缺少 web 目录" }
         val entry = File(webRoot, manifest.runtime.entry)
         require(PluginPaths.isSafeRelativePath(manifest.runtime.entry)) {
@@ -97,7 +101,7 @@ class PluginPackageInstaller(
         val canonicalRoot = outputDir.canonicalFile.toPath()
         var extractedBytes = 0L
         ZipFile(packageFile).use { zip ->
-            require(zip.size() in 1..MAX_ENTRIES) { "插件包文件数过多" }
+            require(zip.size() in 1..PluginPackageContract.MAX_ENTRIES) { "插件包文件数过多" }
             zip.entries().asSequence().forEach { entry ->
                 val name = entry.name
                 require(PluginPaths.isSafeRelativePath(name.removeSuffix("/"))) {
@@ -107,7 +111,9 @@ class PluginPackageInstaller(
                 require(isAllowedPackagePath(name)) { "插件包包含不允许的文件：$name" }
 
                 extractedBytes += entry.size.coerceAtLeast(0)
-                require(extractedBytes <= MAX_EXTRACTED_BYTES) { "插件包解压后过大" }
+                require(extractedBytes <= PluginPackageContract.MAX_EXTRACTED_BYTES) {
+                    "插件包解压后过大"
+                }
                 val output = File(outputDir, name)
                 require(output.canonicalFile.toPath().startsWith(canonicalRoot)) {
                     "插件包路径越界：$name"
@@ -125,40 +131,41 @@ class PluginPackageInstaller(
     }
 
     private fun verifyChecksums(directory: File) {
-        val checksumFile = File(directory, CHECKSUM_FILE)
-        require(checksumFile.isFile) { "插件包缺少 $CHECKSUM_FILE" }
+        val checksumFile = File(directory, PluginPackageContract.CHECKSUM_FILE)
+        require(checksumFile.isFile) { "插件包缺少 ${PluginPackageContract.CHECKSUM_FILE}" }
         val expected = checksumFile.readLines()
             .filter { it.isNotBlank() }
             .associate { line ->
                 val parts = line.trim().split(Regex("\\s+"), limit = 2)
-                require(parts.size == 2) { "$CHECKSUM_FILE 格式错误" }
+                require(parts.size == 2) { "${PluginPackageContract.CHECKSUM_FILE} 格式错误" }
                 parts[1] to parts[0].lowercase()
             }
         val actualFiles = directory.walkTopDown()
-            .filter { it.isFile && it.name != CHECKSUM_FILE }
+            .filter { it.isFile && it.name != PluginPackageContract.CHECKSUM_FILE }
             .associateBy { it.relativeTo(directory).invariantSeparatorsPath }
         require(actualFiles.isNotEmpty()) { "插件包为空" }
         actualFiles.forEach { (name, file) ->
-            val expectedHash = expected[name] ?: error("$CHECKSUM_FILE 缺少 $name")
+            val expectedHash = expected[name]
+                ?: error("${PluginPackageContract.CHECKSUM_FILE} 缺少 $name")
             require(file.sha256() == expectedHash) { "$name SHA-256 校验失败" }
         }
         require(expected.keys.all(actualFiles::containsKey)) {
-            "$CHECKSUM_FILE 包含插件包中不存在的文件"
+            "${PluginPackageContract.CHECKSUM_FILE} 包含插件包中不存在的文件"
         }
     }
 
     private fun parseManifest(directory: File): PluginManifest {
-        val file = File(directory, MANIFEST_FILE)
-        require(file.isFile) { "插件包缺少 $MANIFEST_FILE" }
+        val file = File(directory, PluginPackageContract.MANIFEST_FILE)
+        require(file.isFile) { "插件包缺少 ${PluginPackageContract.MANIFEST_FILE}" }
         return PluginManifest.parse(JSONObject(file.readText(Charsets.UTF_8)))
     }
 
     private fun isAllowedPackagePath(path: String): Boolean =
-        path == MANIFEST_FILE ||
-            path == PROFILE_FILE ||
-            path == README_FILE ||
-            path == CHECKSUM_FILE ||
-            path.startsWith("${InstalledPlugin.WEB_ROOT}/")
+        path == PluginPackageContract.MANIFEST_FILE ||
+            path == PluginPackageContract.PROFILE_FILE ||
+            path == PluginPackageContract.README_FILE ||
+            path == PluginPackageContract.CHECKSUM_FILE ||
+            path.startsWith("${PluginPackageContract.WEB_ROOT}/")
 
     private fun File.sha256(): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -175,13 +182,4 @@ class PluginPackageInstaller(
 
     private fun String.safeDirectoryName(): String = PluginPaths.safeDirectoryName(this)
 
-    private companion object {
-        const val MAX_PACKAGE_BYTES = 32L * 1024 * 1024
-        const val MAX_EXTRACTED_BYTES = 64L * 1024 * 1024
-        const val MAX_ENTRIES = 512
-        const val MANIFEST_FILE = "plugin.json"
-        const val PROFILE_FILE = "profile.json"
-        const val README_FILE = "README.md"
-        const val CHECKSUM_FILE = "SHA256SUMS"
-    }
 }

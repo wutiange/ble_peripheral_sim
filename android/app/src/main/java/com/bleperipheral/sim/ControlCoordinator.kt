@@ -9,6 +9,7 @@ import com.bleperipheral.sim.core.RemotePeripheralDefinitionParser
 import com.bleperipheral.sim.core.decodeHexOrNull
 import com.bleperipheral.sim.plugin.InstalledPlugin
 import com.bleperipheral.sim.plugin.PluginCompatibilityPolicy
+import com.bleperipheral.sim.plugin.PluginPackageContract
 import com.bleperipheral.sim.plugin.PluginPackageInstaller
 import com.bleperipheral.sim.webui.WebSocketSession
 import com.bleperipheral.sim.webui.WebUiServer
@@ -149,7 +150,7 @@ class ControlCoordinator(
         requestId: String,
     ): JSONObject {
         val expectedSize = message.optLong("size", -1L)
-        if (expectedSize <= 0 || expectedSize > MAX_PLUGIN_PACKAGE_BYTES) {
+        if (expectedSize <= 0 || expectedSize > PluginPackageContract.MAX_PACKAGE_BYTES) {
             return errorResponse(requestId, "插件包大小不合法")
         }
         if (!message.optString("fileName").endsWith(".zip", ignoreCase = true)) {
@@ -174,6 +175,12 @@ class ControlCoordinator(
         val upload = uploads.remove(session.id)
             ?: return@withContext errorResponse(requestId, "没有进行中的插件上传")
         try {
+            validatePluginCommit(
+                expectedUploadId = upload.uploadId,
+                requestedUploadId = message.optString("uploadId"),
+                expectedSize = upload.expectedSize,
+                requestedSize = message.optLong("size", -1L),
+            )?.let { error -> return@withContext errorResponse(requestId, error) }
             upload.error?.let { return@withContext errorResponse(requestId, it) }
             if (upload.bytesReceived != upload.expectedSize) {
                 return@withContext errorResponse(requestId, "插件包上传不完整")
@@ -379,21 +386,13 @@ class ControlCoordinator(
     ): JSONObject = withContext(Dispatchers.Main.immediate) {
         val policyJson = message.optJSONObject("policy")
             ?: return@withContext errorResponse(requestId, "缺少 advertising policy")
-        val policy = when (policyJson.optString("preset", "none").lowercase()) {
-            "idle" -> AdvertisingPolicySpec(
-                preset = "idle",
-                startOnActivate = true,
-                stopOnConnect = true,
-                restartOnDisconnect = true,
-                restartDelayMs = policyJson.optLong("restartDelayMs", 500L),
-                connectable = true,
-                mode = "balanced",
-                txPower = "high",
-                timeoutMs = 0,
-            )
-            "none" -> AdvertisingPolicySpec()
-            else -> return@withContext errorResponse(requestId, "暂不支持自定义 advertising policy")
-        }
+        val policy = runCatching { AdvertisingPolicySpec.fromJson(policyJson) }
+            .getOrElse { error ->
+                return@withContext errorResponse(
+                    requestId,
+                    error.message ?: "无效的 advertising policy",
+                )
+            }
         val accepted = server.applyAdvertisingPolicy(policy)
         response(requestId)
             .put("ok", accepted)
@@ -594,7 +593,4 @@ class ControlCoordinator(
         }
     }
 
-    private companion object {
-        const val MAX_PLUGIN_PACKAGE_BYTES = 32L * 1024 * 1024
-    }
 }

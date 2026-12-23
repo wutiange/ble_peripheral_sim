@@ -20,7 +20,33 @@ data class AdvertisingPolicySpec(
     val mode: String = "balanced",
     val txPower: String = "high",
     val timeoutMs: Int = 0,
-)
+) {
+    companion object {
+        private const val DEFAULT_RESTART_DELAY_MS = 500L
+
+        fun fromJson(json: JSONObject?): AdvertisingPolicySpec {
+            if (json == null) return AdvertisingPolicySpec()
+            return when (val preset = json.optString("preset", "none").trim().lowercase()) {
+                "idle" -> AdvertisingPolicySpec(
+                    preset = "idle",
+                    startOnActivate = true,
+                    stopOnConnect = true,
+                    restartOnDisconnect = true,
+                    restartDelayMs = json.optLong(
+                        "restartDelayMs",
+                        DEFAULT_RESTART_DELAY_MS,
+                    ),
+                    connectable = true,
+                    mode = "balanced",
+                    txPower = "high",
+                    timeoutMs = 0,
+                )
+                "none" -> AdvertisingPolicySpec()
+                else -> throw IllegalArgumentException("不支持的 advertisingPolicy.preset：$preset")
+            }
+        }
+    }
+}
 
 /** Complete peripheral definition supplied by the remote control client. */
 data class RemotePeripheralDefinition(
@@ -28,7 +54,6 @@ data class RemotePeripheralDefinition(
     val name: String,
     val version: String,
     val deviceName: String,
-    val stopAdvertisingOnConnect: Boolean,
     val advertisingPolicy: AdvertisingPolicySpec,
     val profile: GattProfileSpec,
 )
@@ -86,35 +111,14 @@ object RemotePeripheralDefinitionParser {
             name = json.optString("name").ifBlank { id },
             version = json.optString("version"),
             deviceName = deviceName,
-            stopAdvertisingOnConnect = json.optBoolean(
-                "stopAdvertisingOnConnect",
-                false,
+            advertisingPolicy = AdvertisingPolicySpec.fromJson(
+                json.optJSONObject("advertisingPolicy"),
             ),
-            advertisingPolicy = parseAdvertisingPolicy(json.optJSONObject("advertisingPolicy")),
             profile = GattProfileSpec(
                 services = services,
                 advertisement = advertisement,
             ),
         )
-    }
-
-    private fun parseAdvertisingPolicy(json: JSONObject?): AdvertisingPolicySpec {
-        if (json == null) return AdvertisingPolicySpec()
-        return when (val preset = json.optString("preset", "none").trim().lowercase()) {
-            "idle" -> AdvertisingPolicySpec(
-                preset = "idle",
-                startOnActivate = true,
-                stopOnConnect = true,
-                restartOnDisconnect = true,
-                restartDelayMs = 500L,
-                connectable = true,
-                mode = "balanced",
-                txPower = "high",
-                timeoutMs = 0,
-            )
-            "none" -> AdvertisingPolicySpec(preset = "none")
-            else -> throw IllegalArgumentException("不支持的 advertisingPolicy.preset：$preset")
-        }
     }
 
     private fun parseCharacteristic(

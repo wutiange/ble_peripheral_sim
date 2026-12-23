@@ -15,7 +15,10 @@ External repositories:
 - `https://github.com/wutiange/ble_peripheral_plugin_core` — public shared TypeScript GATT API and plugin runtime, consumed as a pinned GitHub npm dependency.
 - `https://github.com/wutiange/smart_wheelchair_web_plugin` — private SmartChair simulator plugin; do not recreate it inside this repository.
 
-The `app` module depends on `ble-core`, `plugin-host`, and `webui`. Lower-level modules must not depend on `app`. See `android/AGENTS.md` for Android-specific rules.
+The `app` module depends on `ble-core`, `plugin-host`, and `webui`; `webui`
+depends on `plugin-host` for the shared plugin package contract. Lower-level
+modules must not depend on `app`. See `android/AGENTS.md` for Android-specific
+rules.
 
 ## Build, Test, and Development Commands
 

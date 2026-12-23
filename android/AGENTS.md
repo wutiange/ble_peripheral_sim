@@ -8,6 +8,7 @@ Dependency direction:
 app -> ble-core
 app -> plugin-host
 app -> webui
+webui -> plugin-host
 ```
 
 Keep the responsibilities described in the root guidelines. Never make

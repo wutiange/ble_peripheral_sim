@@ -17,5 +17,6 @@ data class PeripheralState(
     val peripheralName: String = "",
     val peripheralVersion: String = "",
     val webUiUrl: String? = null,
+    val webUiLocalUrl: String? = null,
     val webUiSessionCount: Int = 0,
 )

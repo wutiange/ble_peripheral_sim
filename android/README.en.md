@@ -2,7 +2,7 @@
 
 # BLE Simulator (Android)
 
-The Android phone acts as a generic BLE peripheral executor with a built-in Web UI and web-plugin runtime. A computer or tablet only needs a browser to open the address shown by the phone.
+The Android phone acts as a generic BLE peripheral executor with a built-in Web UI and web-plugin runtime. Open the UI in the in-app WebView on the phone, or use a browser on a computer or tablet with the address shown by the phone.
 
 ## Modules
 
@@ -17,7 +17,7 @@ The Android phone acts as a generic BLE peripheral executor with a built-in Web 
 
 1. Grant Bluetooth and local-network permissions on the phone.
 2. The app starts the foreground Service and built-in Web server.
-3. Open the tokenized address shown by the app in a desktop browser.
+3. Select **打开** to display the Web UI in the in-app WebView, or open the tokenized address shown by the app in a desktop browser.
 4. Upload a `.zip` web-plugin package, or paste an HTTP(S) URL in the **Install plugin** area.
 5. After installation, click the activation icon. Android activates the plugin Profile and decides whether to advertise according to `advertisingPolicy`.
 6. Plugins can use `advertising.start()` / `advertising.stop()` to control advertising; activation does not necessarily mean advertising.
@@ -90,4 +90,4 @@ Run module tests:
 
 ## Security
 
-The Web UI protects LAN HTTP documents and WebSocket connections with the startup Token. Trusted loopback connections with a matching Origin may omit Token. Plugin code is executable web code; install only trusted plugin packages and do not expose the control port publicly.
+The Web UI protects LAN HTTP documents and WebSocket connections with the startup Token. Trusted loopback connections with a matching Origin may omit Token. The in-app WebView accepts only tokenized `127.0.0.1:43023` local URLs and does not load arbitrary external URLs. Plugin code is executable web code; install only trusted plugin packages and do not expose the control port publicly.

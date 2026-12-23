@@ -2,7 +2,7 @@
 
 # BLE模拟
 
-BLE模拟是一个 Android BLE 外设模拟器，内置浏览器 Web 控制台和 Web 插件运行时。
+BLE模拟是一个 Android BLE 外设模拟器，内置 Web 控制台和 Web 插件运行时。
 
 ## 目录结构
 
@@ -28,7 +28,7 @@ WebUI 和示例插件通过 GitHub 固定标签依赖
 
 1. 打开 Android 应用并授予蓝牙和本地网络权限。
 2. 应用启动前台外设 Service 和内置 Web UI。
-3. 复制带 token 的地址到同一局域网浏览器，或直接在手机上打开 Web UI。
+3. 点击 **打开** 在应用内 WebView 中显示 Web UI；也可以复制带 token 的地址到同一局域网浏览器。
 4. 使用 Web UI 管理插件并查看外设状态。
 5. 上传 `.zip` Web 插件包，或粘贴 HTTP(S) URL 下载并安装插件。
 6. 点击 **激活** 图标，再点击 **打开** 按钮进入插件页面。

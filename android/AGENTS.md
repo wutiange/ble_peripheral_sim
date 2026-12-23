@@ -46,5 +46,14 @@ assets. Android no longer loads DEX plugin code.
 - WebSocket subprotocol: `ble-peripheral.v1`.
 - Text Frames: UTF-8 JSON.
 - Binary Frames: plugin package chunks.
+
+## In-app Web UI
+
+- The open action launches `WebUiActivity`; it must load the tokenized loopback
+  URL on `127.0.0.1:43023`, not an arbitrary URL or external browser.
+- The WebView may enable JavaScript and DOM storage for the bundled UI. Plugin
+  file chooser support is required for local `.zip` installation.
+- Cleartext HTTP is enabled only because the bundled local control server uses
+  loopback/LAN HTTP; keep the server token checks and LAN-only binding unchanged.
 - HTTP and WebSocket require the per-session token displayed in Android UI.
 - Plugin pages are served at `/plugins/<pluginId>/`; shared modules at `/shared/*`.

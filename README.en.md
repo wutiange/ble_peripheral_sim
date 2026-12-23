@@ -2,7 +2,7 @@
 
 # BLE模拟
 
-BLE模拟 is an Android BLE peripheral simulator with a built-in browser control UI and web plugins.
+BLE模拟 is an Android BLE peripheral simulator with a built-in web control UI and web plugins.
 
 ## Layout
 
@@ -28,7 +28,7 @@ public GitHub repository at a pinned release tag.
 
 1. Open the Android app and grant Bluetooth/local-network permissions.
 2. The app starts the foreground peripheral service and the embedded Web UI.
-3. Copy the address with its token to a browser on the same LAN, or open the Web UI directly on the phone.
+3. Select **打开** to display the Web UI in the in-app WebView, or copy the tokenized address to a browser on the same LAN.
 4. Use the Web UI to manage plugins and inspect peripheral status.
 5. Upload a `.zip` web-plugin package, or paste an HTTP(S) URL to download and install it.
 6. Select the **激活** icon, then click the **打开** button to enter the plugin interface.

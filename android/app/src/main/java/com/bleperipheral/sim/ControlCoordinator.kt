@@ -484,6 +484,7 @@ class ControlCoordinator(
     private fun currentState(): PeripheralState =
         lastBleState.copy(
             webUiUrl = webServer?.accessUrl(),
+            webUiLocalUrl = webServer?.localAccessUrl(),
             webUiSessionCount = webServer?.sessionCount ?: 0,
         )
 

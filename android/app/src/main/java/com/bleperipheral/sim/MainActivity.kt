@@ -1,6 +1,5 @@
 package com.bleperipheral.sim
 
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.os.Bundle
@@ -59,7 +58,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bleperipheral.sim.core.BlePermissions
 import com.bleperipheral.sim.core.SystemBluetoothName
-import com.bleperipheral.sim.webui.WebUiServer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -113,12 +111,14 @@ class MainActivity : ComponentActivity() {
                 ) { insets ->
                     val state by BlePeripheralRuntime.state.collectAsStateWithLifecycle()
                     val permissionsGranted by permissionState.collectAsStateWithLifecycle()
+                    val displayUrl = state.webUiUrl.takeIf { permissionsGranted }
+                    val webViewUrl = state.webUiLocalUrl.takeIf { permissionsGranted }
                     ConsoleEntry(
-                        url = state.webUiUrl.takeIf { permissionsGranted },
+                        url = displayUrl,
                         permissionsGranted = permissionsGranted,
                         onRecoverPermissions = ::recoverPermissions,
                         onRetry = ::ensureControlService,
-                        onOpenWebUi = ::openWebUi,
+                        onOpenWebUi = { webViewUrl?.let(::openWebUi) },
                         modifier = Modifier.padding(insets),
                     )
                 }
@@ -158,12 +158,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openWebUi() {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, WebUiServer.LOCAL_ACCESS_URL.toUri()))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.web_ui_no_browser, Toast.LENGTH_SHORT).show()
-        }
+    private fun openWebUi(url: String) {
+        startActivity(
+            Intent(this, WebUiActivity::class.java)
+                .putExtra(WebUiActivity.EXTRA_URL, url),
+        )
     }
 }
 
@@ -313,13 +312,6 @@ private fun ConsoleEntry(
                         ),
                         style = MaterialTheme.typography.labelMedium,
                     )
-                    if (url != null) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_open_in_browser),
-                            contentDescription = null,
-                            modifier = Modifier.padding(start = 6.dp).size(14.dp),
-                        )
-                    }
                 }
             }
         }

@@ -91,8 +91,14 @@ class WebUiServer(
 
     fun accessUrl(): String? {
         if (serverSocket == null) return null
-        val host = LocalNetworkAddress.preferredIpv4() ?: return LOCAL_ACCESS_URL
+        val host = LocalNetworkAddress.preferredIpv4() ?: LOOPBACK_HOST
         return "http://$host:$PORT/?token=$token"
+    }
+
+    /** Tokenized loopback URL used by the in-app WebView. */
+    fun localAccessUrl(): String? {
+        if (serverSocket == null) return null
+        return localAccessUrl(token)
     }
 
     fun broadcast(event: JSONObject) {
@@ -291,8 +297,10 @@ class WebUiServer(
     }
 
     companion object {
-        private const val PORT = 43023
-        const val LOCAL_ACCESS_URL = "http://127.0.0.1:$PORT/"
+        const val PORT = 43023
+        private const val LOOPBACK_HOST = "127.0.0.1"
+        internal fun localAccessUrl(token: String): String =
+            "http://$LOOPBACK_HOST:$PORT/?token=$token"
 
         private const val WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         private const val CONTROL_SUBPROTOCOL = "ble-peripheral.v1"

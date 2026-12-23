@@ -1,4 +1,5 @@
 import groovy.json.JsonSlurper
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -16,6 +17,19 @@ val appVersion = repositoryVersionValue("version")
 val appVersionCode = repositoryVersionValue("versionCode").toInt()
 val pluginCoreVersion = repositoryVersionValue("pluginCoreVersion")
 val minimumPluginCoreVersion = repositoryVersionValue("minimumPluginCoreVersion")
+
+val releaseSigningKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val releaseSigningProperties = providers.fileContents(
+    rootProject.layout.projectDirectory.file("keystore.properties"),
+).asText.orNull?.let { contents ->
+    Properties().apply { load(contents.reader()) }
+}
+val missingReleaseSigningKeys = releaseSigningProperties?.let { properties ->
+    releaseSigningKeys.filter { properties.getProperty(it).isNullOrBlank() }
+}.orEmpty()
+require(missingReleaseSigningKeys.isEmpty()) {
+    "android/keystore.properties 缺少：${missingReleaseSigningKeys.joinToString()}"
+}
 
 android {
     namespace = "com.bleperipheral.sim"
@@ -37,8 +51,23 @@ android {
         )
     }
 
+    signingConfigs {
+        releaseSigningProperties?.let { properties ->
+            create("release") {
+                val storeFileValue = properties.getProperty("storeFile")
+                storeFile = rootProject.file(storeFileValue).also { file ->
+                    require(file.isFile) { "签名 keystore 不存在：$storeFileValue" }
+                }
+                storePassword = properties.getProperty("storePassword")
+                keyAlias = properties.getProperty("keyAlias")
+                keyPassword = properties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = releaseSigningProperties?.let { signingConfigs.getByName("release") }
             optimization {
                 enable = false
             }

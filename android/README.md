@@ -59,6 +59,25 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
   ./gradlew :app:assembleDebug
 ```
 
+发布签名配置保存在本地且被 Git 忽略的 `android/keystore.properties`：
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+该文件不要提交到 Git。确认本地文件存在且权限为 `600` 后构建签名 Release APK：
+
+```bash
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+  ./gradlew :app:assembleRelease
+```
+
+产物位于 `android/app/build/outputs/apk/release/app-release.apk`，发布前使用
+`apksigner verify --verbose --print-certs` 验证签名。
+
 运行模块测试：
 
 ```bash

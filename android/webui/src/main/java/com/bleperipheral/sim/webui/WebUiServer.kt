@@ -270,7 +270,6 @@ class WebUiServer(
             }
 
             WebSocketFrameCodec.OPCODE_BINARY -> {
-                require(payload.size <= MAX_BINARY_MESSAGE_BYTES) { "WebSocket 二进制消息过大" }
                 onBinaryMessage(session, payload)
             }
         }
@@ -464,7 +463,7 @@ class WebUiServer(
     }
 
     private fun appendFragment(target: ByteArrayOutputStream, payload: ByteArray) {
-        require(target.size().toLong() + payload.size <= MAX_BINARY_MESSAGE_BYTES) {
+        require(target.size().toLong() + payload.size <= WebSocketLimits.MAX_MESSAGE_BYTES) {
             "WebSocket 消息过大"
         }
         target.write(payload)
@@ -473,12 +472,6 @@ class WebUiServer(
     private fun notifySessionCount() {
         onSessionCountChanged?.invoke(sessions.size)
     }
-
-    private fun errorResponse(requestId: String = "", message: String): JSONObject = JSONObject()
-        .put("type", "response")
-        .put("requestId", requestId)
-        .put("ok", false)
-        .put("error", message)
 
     private data class HttpRequest(
         val path: String,
@@ -508,7 +501,6 @@ class WebUiServer(
         private const val CONTROL_SUBPROTOCOL = "ble-peripheral.v1"
         private const val MAX_HTTP_HEADER_BYTES = 16 * 1024
         private const val MAX_TEXT_MESSAGE_BYTES = 1024 * 1024
-        private const val MAX_BINARY_MESSAGE_BYTES = 16 * 1024 * 1024
     }
 }
 

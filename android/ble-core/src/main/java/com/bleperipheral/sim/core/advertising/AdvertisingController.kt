@@ -12,15 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal fun BlePeripheralServer.beginAdvertising(sessionId: Long) {
-    if (!advertisingRequested ||
-        !isActiveSession(sessionId) ||
-        !gattTableReady ||
-        connectedDevice != null ||
-        advertisingStartPending ||
-        state.advertising
-    ) {
-        return
-    }
+    if (!canBeginAdvertising(sessionId)) return
     val profile = activeProfile ?: return
     val bluetoothAdvertiser = runCatching { adapter?.bluetoothLeAdvertiser }.getOrNull()
     if (bluetoothAdvertiser == null) {
@@ -55,10 +47,7 @@ private fun BlePeripheralServer.createAdvertiseCallback(sessionId: Long): Advert
     object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
             scope.launch {
-                if (!isActiveSession(sessionId) || !advertisingStartPending) return@launch
-                advertisingStartPending = false
-                advertisingStartTimeoutJob?.cancel()
-                advertisingStartTimeoutJob = null
+                if (!finishAdvertisingStart(sessionId)) return@launch
                 update { it.copy(advertising = true) }
                 val definition = activeDefinition
                 log(
@@ -69,10 +58,7 @@ private fun BlePeripheralServer.createAdvertiseCallback(sessionId: Long): Advert
 
         override fun onStartFailure(errorCode: Int) {
             scope.launch {
-                if (!isActiveSession(sessionId) || !advertisingStartPending) return@launch
-                advertisingStartPending = false
-                advertisingStartTimeoutJob?.cancel()
-                advertisingStartTimeoutJob = null
+                if (!finishAdvertisingStart(sessionId)) return@launch
                 abortSession("广播启动失败：${AdvertisingDataFactory.failureReason(errorCode)}")
             }
         }
@@ -83,17 +69,12 @@ internal fun BlePeripheralServer.restartAdvertisingAfterDisconnect() {
         !advertisingRequested ||
         (!advertisingPolicy.restartOnDisconnect && !advertisingExplicitlyRequested)
     ) return
-    stopAdvertisingInternal()
-    if (state.advertising) update { it.copy(advertising = false) }
+    resetAdvertising()
     val sessionId = activeSessionId
     advertisingRestartJob?.cancel()
     advertisingRestartJob = scope.launch {
         delay(advertisingPolicy.restartDelayMs)
-        if (advertisingRequested &&
-            isActiveSession(sessionId) &&
-            gattTableReady &&
-            connectedDevice == null
-        ) {
+        if (canBeginAdvertising(sessionId)) {
             log("central 断开，重新开始广播")
             beginAdvertising(sessionId)
         }
@@ -106,8 +87,7 @@ internal fun BlePeripheralServer.startAdvertisingRequest(): Boolean {
     if (!running || activeProfile == null) return false
     advertisingRequested = true
     advertisingExplicitlyRequested = true
-    if (!gattTableReady || connectedDevice != null) return true
-    beginAdvertising(activeSessionId)
+    startAdvertisingIfReady()
     return true
 }
 
@@ -116,10 +96,7 @@ internal fun BlePeripheralServer.startAdvertisingRequest(): Boolean {
 internal fun BlePeripheralServer.stopAdvertisingRequest(): Boolean {
     advertisingRequested = false
     advertisingExplicitlyRequested = false
-    advertisingRestartJob?.cancel()
-    advertisingRestartJob = null
-    stopAdvertisingInternal()
-    if (state.advertising) update { it.copy(advertising = false) }
+    resetAdvertising()
     return true
 }
 
@@ -128,21 +105,40 @@ internal fun BlePeripheralServer.applyAdvertisingPolicyRequest(policy: Advertisi
     advertisingPolicy = policy
     advertisingRequested = policy.startOnActivate
     advertisingExplicitlyRequested = false
-    advertisingRestartJob?.cancel()
-    advertisingRestartJob = null
-    stopAdvertisingInternal()
-    if (state.advertising) update { it.copy(advertising = false) }
-    if (advertisingRequested && gattTableReady && connectedDevice == null) {
-        beginAdvertising(activeSessionId)
-    }
+    resetAdvertising()
+    startAdvertisingIfReady()
     return true
 }
 
 internal fun BlePeripheralServer.suspendAdvertising() {
+    resetAdvertising()
+}
+
+private fun BlePeripheralServer.resetAdvertising() {
     advertisingRestartJob?.cancel()
     advertisingRestartJob = null
     stopAdvertisingInternal()
     if (state.advertising) update { it.copy(advertising = false) }
+}
+
+private fun BlePeripheralServer.canBeginAdvertising(sessionId: Long): Boolean =
+    advertisingRequested &&
+        isActiveSession(sessionId) &&
+        gattTableReady &&
+        connectedDevice == null &&
+        !advertisingStartPending &&
+        !state.advertising
+
+private fun BlePeripheralServer.startAdvertisingIfReady() {
+    if (canBeginAdvertising(activeSessionId)) beginAdvertising(activeSessionId)
+}
+
+private fun BlePeripheralServer.finishAdvertisingStart(sessionId: Long): Boolean {
+    if (!isActiveSession(sessionId) || !advertisingStartPending) return false
+    advertisingStartPending = false
+    advertisingStartTimeoutJob?.cancel()
+    advertisingStartTimeoutJob = null
+    return true
 }
 
 @SuppressLint("MissingPermission")
@@ -168,8 +164,3 @@ private fun BlePeripheralServer.scheduleAdvertisingStartTimeout(sessionId: Long)
         }
     }
 }
-
-// ---------------- Notifications ----------------
-
-// ---------------- Notifications ----------------
-

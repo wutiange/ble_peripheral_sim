@@ -18,8 +18,6 @@ object WebSocketFrameCodec {
     const val OPCODE_PING = 0x9
     const val OPCODE_PONG = 0xA
 
-    private const val MAX_FRAME_BYTES = 16 * 1024 * 1024
-
     fun read(input: InputStream): WebSocketFrame? {
         val first = input.read()
         if (first < 0) return null
@@ -36,7 +34,9 @@ object WebSocketFrameCodec {
         } else if (length == 127L) {
             length = readUnsigned(input, 8)
         }
-        require(length in 0..MAX_FRAME_BYTES.toLong()) { "WebSocket frame too large" }
+        require(length in 0..WebSocketLimits.MAX_MESSAGE_BYTES.toLong()) {
+            "WebSocket frame too large"
+        }
 
         val mask = ByteArray(4).also { input.readFully(it) }
         val payload = ByteArray(length.toInt()).also { input.readFully(it) }

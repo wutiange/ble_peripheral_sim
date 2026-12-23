@@ -10,12 +10,14 @@ import com.bleperipheral.sim.core.decodeHexOrNull
 import com.bleperipheral.sim.plugin.InstalledPlugin
 import com.bleperipheral.sim.plugin.PluginCompatibilityPolicy
 import com.bleperipheral.sim.plugin.PluginPackageContract
+import com.bleperipheral.sim.plugin.PluginPackageDigest
 import com.bleperipheral.sim.plugin.PluginPackageInstaller
 import com.bleperipheral.sim.webui.WebSocketSession
 import com.bleperipheral.sim.webui.WebUiServer
+import com.bleperipheral.sim.webui.errorResponse
+import com.bleperipheral.sim.webui.successResponse
 import java.io.File
 import java.io.FileOutputStream
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -105,10 +107,10 @@ class ControlCoordinator(
         val type = message.optString("type")
         val requestId = message.optString("requestId")
         return when (type) {
-            "heartbeat" -> response(requestId)
-            "get_state" -> response(requestId).put("state", stateJson(currentState()))
+            "heartbeat" -> successResponse(requestId)
+            "get_state" -> successResponse(requestId).put("state", stateJson(currentState()))
             "list_plugins" -> withContext(Dispatchers.IO) {
-                response(requestId).put("plugins", installedPluginsJson())
+                successResponse(requestId).put("plugins", installedPluginsJson())
             }
 
             "plugin_begin" -> beginUpload(session, message, requestId)
@@ -126,7 +128,7 @@ class ControlCoordinator(
             "notify" -> notifyFromWeb(message, requestId)
             "set_characteristic_value" -> setValueFromWeb(message, requestId)
             "disconnect" -> withContext(Dispatchers.Main.immediate) {
-                response(requestId).put("ok", server.disconnectCurrent())
+                successResponse(requestId).put("ok", server.disconnectCurrent())
             }
 
             else -> errorResponse(requestId, "unsupported command: $type")
@@ -164,7 +166,7 @@ class ControlCoordinator(
             file = file,
             expectedSize = expectedSize,
         )
-        return response(requestId).put("uploadId", uploadId)
+        return successResponse(requestId).put("uploadId", uploadId)
     }
 
     private suspend fun commitUpload(
@@ -186,7 +188,9 @@ class ControlCoordinator(
                 return@withContext errorResponse(requestId, "插件包上传不完整")
             }
             val expectedHash = message.optString("sha256").takeIf(String::isNotBlank)
-            if (expectedHash != null && upload.file.sha256() != expectedHash.lowercase()) {
+            if (expectedHash != null &&
+                PluginPackageDigest.sha256(upload.file) != expectedHash.lowercase()
+            ) {
                 return@withContext errorResponse(requestId, "插件包 SHA-256 不匹配")
             }
             val installed = installer.install(upload.file)
@@ -197,7 +201,7 @@ class ControlCoordinator(
             }
             publishPlugins()
             publishState()
-            response(requestId)
+            successResponse(requestId)
                 .put(
                     "plugin",
                     pluginJson(installed),
@@ -256,7 +260,7 @@ class ControlCoordinator(
                 activeProfileJson = profileJson.copyJson()
                 log("插件已激活：$pluginId")
                 publishPlugins()
-                response(requestId).put("plugins", installedPluginsJson())
+                successResponse(requestId).put("plugins", installedPluginsJson())
             } finally {
                 restartingActivePeripheral = false
             }
@@ -271,7 +275,7 @@ class ControlCoordinator(
         if (pluginId.isBlank()) return@withContext errorResponse(requestId, "缺少 pluginId")
         val activeId = activePluginId
         if (activeId == null) {
-            return@withContext response(requestId)
+            return@withContext successResponse(requestId)
                 .put("plugins", installedPluginsJson())
                 .put("state", stateJson(currentState()))
         }
@@ -285,7 +289,7 @@ class ControlCoordinator(
         clearActivePlugin()
         log("插件已停用：$pluginId")
         publishPlugins()
-        response(requestId)
+        successResponse(requestId)
             .put("plugins", installedPluginsJson())
             .put("state", stateJson(currentState()))
     }
@@ -295,7 +299,7 @@ class ControlCoordinator(
             ?: return@withContext errorResponse(requestId, "当前没有已激活插件")
         val profile = activeProfileJson
             ?: return@withContext errorResponse(requestId, "当前插件没有可用 Profile")
-        response(requestId)
+        successResponse(requestId)
             .put("pluginId", pluginId)
             .put("profile", profile.copyJson())
     }
@@ -349,7 +353,7 @@ class ControlCoordinator(
                 activeProfileJson = profileJson.copyJson()
                 log("插件 Profile 已动态重启：$pluginId")
                 publishState()
-                response(requestId)
+                successResponse(requestId)
                     .put("pluginId", pluginId)
                     .put("profile", profileJson.copyJson())
                     .put("plugins", installedPluginsJson())
@@ -375,7 +379,7 @@ class ControlCoordinator(
         enabled: Boolean,
     ): JSONObject = withContext(Dispatchers.Main.immediate) {
         val accepted = if (enabled) server.startAdvertising() else server.stopAdvertising()
-        response(requestId)
+        successResponse(requestId)
             .put("ok", accepted)
             .put("state", stateJson(currentState()))
     }
@@ -394,7 +398,7 @@ class ControlCoordinator(
                 )
             }
         val accepted = server.applyAdvertisingPolicy(policy)
-        response(requestId)
+        successResponse(requestId)
             .put("ok", accepted)
             .put("state", stateJson(currentState()))
     }
@@ -405,7 +409,7 @@ class ControlCoordinator(
         }
         clearActivePlugin()
         publishPlugins()
-        response(requestId)
+        successResponse(requestId)
             .put("state", stateJson(currentState()))
             .put("plugins", installedPluginsJson())
     }
@@ -427,7 +431,7 @@ class ControlCoordinator(
         }
         log("插件已删除：$pluginId")
         publishPlugins()
-        response(requestId).put("plugins", installedPluginsJson())
+        successResponse(requestId).put("plugins", installedPluginsJson())
     }
 
     private suspend fun notifyFromWeb(
@@ -448,7 +452,7 @@ class ControlCoordinator(
             packets,
             message.optBoolean("confirm", false),
         )
-        response(requestId).put("ok", accepted)
+        successResponse(requestId).put("ok", accepted)
     }
 
     private suspend fun setValueFromWeb(
@@ -459,7 +463,7 @@ class ControlCoordinator(
             ?: return@withContext errorResponse(requestId, "characteristicUuid 无效")
         val value = message.optString("valueHex").decodeHexOrNull()
             ?: return@withContext errorResponse(requestId, "valueHex 无效")
-        response(requestId).put("ok", server.setCharacteristicValue(characteristicUuid, value))
+        successResponse(requestId).put("ok", server.setCharacteristicValue(characteristicUuid, value))
     }
 
     private fun installedPluginsJson(): JSONArray = JSONArray().apply {
@@ -528,15 +532,6 @@ class ControlCoordinator(
         .put("webUiUrl", state.webUiUrl ?: JSONObject.NULL)
         .put("webUiSessionCount", state.webUiSessionCount)
 
-    private fun response(requestId: String): JSONObject = JSONObject()
-        .put("type", "response")
-        .put("requestId", requestId)
-        .put("ok", true)
-
-    private fun errorResponse(requestId: String, message: String): JSONObject = response(requestId)
-        .put("ok", false)
-        .put("error", message)
-
     private fun String.toUuidOrNull(): UUID? =
         takeIf(String::isNotBlank)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
 
@@ -546,19 +541,6 @@ class ControlCoordinator(
             packets += optString(index).decodeHexOrNull() ?: return null
         }
         return packets
-    }
-
-    private fun File.sha256(): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        inputStream().use { input ->
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private class UploadState(

@@ -2,7 +2,6 @@ package com.bleperipheral.sim.plugin
 
 import java.io.File
 import java.io.FileOutputStream
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipFile
 import org.json.JSONObject
@@ -34,8 +33,11 @@ class PluginPackageInstaller(
                 error("无法替换旧插件：${manifest.id}")
             }
             require(tempDir.renameTo(targetDir)) { "无法安装插件：${manifest.id}" }
-            return loadInstalled(targetDir, manifest.id)
-                ?: error("安装后插件校验失败：${manifest.id}")
+            return InstalledPlugin(
+                manifest = manifest,
+                directory = targetDir,
+                profileFile = File(targetDir, PluginPackageContract.PROFILE_FILE),
+            )
         } catch (error: Throwable) {
             tempDir.deleteRecursively()
             throw error
@@ -147,7 +149,7 @@ class PluginPackageInstaller(
         actualFiles.forEach { (name, file) ->
             val expectedHash = expected[name]
                 ?: error("${PluginPackageContract.CHECKSUM_FILE} 缺少 $name")
-            require(file.sha256() == expectedHash) { "$name SHA-256 校验失败" }
+            require(PluginPackageDigest.sha256(file) == expectedHash) { "$name SHA-256 校验失败" }
         }
         require(expected.keys.all(actualFiles::containsKey)) {
             "${PluginPackageContract.CHECKSUM_FILE} 包含插件包中不存在的文件"
@@ -166,19 +168,6 @@ class PluginPackageInstaller(
             path == PluginPackageContract.README_FILE ||
             path == PluginPackageContract.CHECKSUM_FILE ||
             path.startsWith("${PluginPackageContract.WEB_ROOT}/")
-
-    private fun File.sha256(): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        inputStream().use { input ->
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
 
     private fun String.safeDirectoryName(): String = PluginPaths.safeDirectoryName(this)
 

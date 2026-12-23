@@ -128,43 +128,49 @@ internal fun BlePeripheralServer.createGattServerCallback(
                 !isCurrentDevice(device) ||
                 characteristicSpecs[characteristic.uuid] == null
             ) {
-                if (responseNeeded) {
-                    sendResponse(device, requestId, BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED, offset)
-                }
+                sendResponseIfNeeded(
+                    responseNeeded,
+                    device,
+                    requestId,
+                    BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED,
+                    offset,
+                )
                 return
             }
 
             if (preparedWrite) {
                 val appended = appendPreparedWrite(device, characteristic.uuid, offset, value)
                 if (!appended) clearPreparedWrite(device, characteristic.uuid)
-                if (responseNeeded) {
-                    sendResponse(
-                        device,
-                        requestId,
-                        if (appended) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE,
-                        offset,
-                    )
-                }
+                sendResponseIfNeeded(
+                    responseNeeded,
+                    device,
+                    requestId,
+                    if (appended) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE,
+                    offset,
+                )
                 return
             }
             if (offset != 0) {
-                if (responseNeeded) {
-                    sendResponse(device, requestId, BluetoothGatt.GATT_INVALID_OFFSET, offset)
-                }
+                sendResponseIfNeeded(
+                    responseNeeded,
+                    device,
+                    requestId,
+                    BluetoothGatt.GATT_INVALID_OFFSET,
+                    offset,
+                )
                 return
             }
 
             scope.launch {
-                if (!isActiveGattRequest(serverGeneration) || !isCurrentDevice(device)) return@launch
+                if (!isActiveRequestFor(serverGeneration, device)) return@launch
                 val accepted = acceptWrite(device, characteristic.uuid, value)
-                if (responseNeeded) {
-                    sendResponse(
-                        device,
-                        requestId,
-                        if (accepted) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE,
-                        offset,
-                    )
-                }
+                sendResponseIfNeeded(
+                    responseNeeded,
+                    device,
+                    requestId,
+                    if (accepted) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE,
+                    offset,
+                )
             }
         }
 
@@ -183,7 +189,7 @@ internal fun BlePeripheralServer.createGattServerCallback(
             )
             if (writes != null) {
                 scope.launch {
-                    if (!isActiveGattRequest(serverGeneration) || !isCurrentDevice(device)) return@launch
+                    if (!isActiveRequestFor(serverGeneration, device)) return@launch
                     writes.forEach { (characteristicUuid, value) ->
                         acceptWrite(device, characteristicUuid, value)
                     }
@@ -212,32 +218,39 @@ internal fun BlePeripheralServer.createGattServerCallback(
                 offset != 0 ||
                 value == null
             ) {
-                if (responseNeeded) {
-                    sendResponse(device, requestId, BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED, offset)
-                }
+                sendResponseIfNeeded(
+                    responseNeeded,
+                    device,
+                    requestId,
+                    BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED,
+                    offset,
+                )
                 return
             }
 
             if (descriptor.uuid == GattUuids.CCCD) {
                 if (value.size < CCCD_LENGTH) {
-                    if (responseNeeded) {
-                        sendResponse(
-                            device,
-                            requestId,
-                            BluetoothGatt.GATT_INVALID_ATTRIBUTE_LENGTH,
-                            offset,
-                        )
-                    }
+                    sendResponseIfNeeded(
+                        responseNeeded,
+                        device,
+                        requestId,
+                        BluetoothGatt.GATT_INVALID_ATTRIBUTE_LENGTH,
+                        offset,
+                    )
                     return
                 }
                 val enabled = (value[0].toInt() and CCCD_ENABLE_MASK) != 0
                 subscriptions[characteristicUuid]?.set(enabled)
                 descriptorValues[descriptorKey] = value.copyOf()
-                if (responseNeeded) {
-                    sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset)
-                }
+                sendResponseIfNeeded(
+                    responseNeeded,
+                    device,
+                    requestId,
+                    BluetoothGatt.GATT_SUCCESS,
+                    offset,
+                )
                 scope.launch {
-                    if (!isActiveGattRequest(serverGeneration) || !isCurrentDevice(device)) return@launch
+                    if (!isActiveRequestFor(serverGeneration, device)) return@launch
                     log("CCCD ${characteristicUuid} ${if (enabled) "开启" else "关闭"}")
                     refreshSubscriptionState()
                     onGattEvent(
@@ -250,11 +263,15 @@ internal fun BlePeripheralServer.createGattServerCallback(
             }
 
             descriptorValues[descriptorKey] = value.copyOf()
-            if (responseNeeded) {
-                sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset)
-            }
+            sendResponseIfNeeded(
+                responseNeeded,
+                device,
+                requestId,
+                BluetoothGatt.GATT_SUCCESS,
+                offset,
+            )
             scope.launch {
-                if (!isActiveGattRequest(serverGeneration) || !isCurrentDevice(device)) return@launch
+                if (!isActiveRequestFor(serverGeneration, device)) return@launch
                 onGattEvent(
                     gattEvent("descriptor_write", device)
                         .put("characteristicUuid", characteristicUuid.toString())
@@ -337,4 +354,19 @@ internal fun BlePeripheralServer.createGattServerCallback(
             }
         }
     }
+
+private fun BlePeripheralServer.isActiveRequestFor(
+    serverGeneration: Long,
+    device: BluetoothDevice,
+): Boolean = isActiveGattRequest(serverGeneration) && isCurrentDevice(device)
+
+private fun BlePeripheralServer.sendResponseIfNeeded(
+    responseNeeded: Boolean,
+    device: BluetoothDevice,
+    requestId: Int,
+    status: Int,
+    offset: Int,
+) {
+    if (responseNeeded) sendResponse(device, requestId, status, offset)
+}
 

@@ -10,6 +10,7 @@ Web 插件是使用
 
 - `plugin.json` — 插件标识、Web 运行时入口和 `configFields`
 - `profile.json` — GATT 定义及可选的 `advertisingPolicy`
+- `README.md` / `README.en.md` — 中文和英文插件说明
 - `src/` — TypeScript 插件逻辑和页面
 - `src/generated/gatt.ts` — 根据 `profile.json` 生成，不要手动修改
 
@@ -19,6 +20,7 @@ Web 插件是使用
 plugin.json
 profile.json
 README.md
+README.en.md  # 可选
 SHA256SUMS
 web/
   plugin.js

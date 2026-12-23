@@ -29,6 +29,7 @@ Android 手机作为通用 BLE 外设执行器，内置 Web UI 和 Web 插件运
 plugin.json
 profile.json
 README.md
+README.en.md  # 可选
 SHA256SUMS
 web/
   plugin.js
@@ -42,7 +43,7 @@ web/
   "runtime": {
     "format": "web",
     "apiVersion": 1,
-    "pluginCoreVersion": "0.4.3",
+    "pluginCoreVersion": "0.5.0",
     "entry": "plugin.js"
   }
 }

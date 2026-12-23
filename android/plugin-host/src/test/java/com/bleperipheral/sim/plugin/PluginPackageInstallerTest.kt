@@ -41,6 +41,7 @@ class PluginPackageInstallerTest {
             "plugin.json" to manifest.toByteArray(),
             "profile.json" to "{}".toByteArray(),
             "README.md" to "# test\n".toByteArray(),
+            "README.en.md" to "# test (English)\n".toByteArray(),
             "web/index.html" to "<div id=\"root\"></div>".toByteArray(),
             "web/assets/app.js" to "console.log('plugin')".toByteArray(),
         )

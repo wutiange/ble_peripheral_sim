@@ -5,6 +5,7 @@ object PluginPackageContract {
     const val MANIFEST_FILE = "plugin.json"
     const val PROFILE_FILE = "profile.json"
     const val README_FILE = "README.md"
+    const val README_EN_FILE = "README.en.md"
     const val CHECKSUM_FILE = "SHA256SUMS"
     const val WEB_ROOT = "web"
 

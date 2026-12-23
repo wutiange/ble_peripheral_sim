@@ -166,6 +166,7 @@ class PluginPackageInstaller(
         path == PluginPackageContract.MANIFEST_FILE ||
             path == PluginPackageContract.PROFILE_FILE ||
             path == PluginPackageContract.README_FILE ||
+            path == PluginPackageContract.README_EN_FILE ||
             path == PluginPackageContract.CHECKSUM_FILE ||
             path.startsWith("${PluginPackageContract.WEB_ROOT}/")
 

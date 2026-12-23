@@ -35,6 +35,7 @@ Web plugins are identified by `plugin.json` and contain:
 - optional `configFields` metadata included in the plugin list
 - a `web/` directory with the built page and assets
 - a separate author-maintained `profile.json`
+- required `README.md` plus optional `README.en.md`
 
 Packages also contain every payload file in `SHA256SUMS`. Installed plugins live
 under app-private `filesDir/plugins/<pluginId>/`; they are never written into APK

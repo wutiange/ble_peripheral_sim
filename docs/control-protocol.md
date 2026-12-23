@@ -127,6 +127,7 @@ Package contents:
 plugin.json
 profile.json
 README.md
+README.en.md  # optional
 SHA256SUMS
 web/
   plugin.js

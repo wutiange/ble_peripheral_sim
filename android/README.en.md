@@ -29,6 +29,7 @@ The Android phone acts as a generic BLE peripheral executor with a built-in Web 
 plugin.json
 profile.json
 README.md
+README.en.md  # optional
 SHA256SUMS
 web/
   plugin.js
@@ -42,7 +43,7 @@ web/
   "runtime": {
     "format": "web",
     "apiVersion": 1,
-    "pluginCoreVersion": "0.4.3",
+    "pluginCoreVersion": "0.5.0",
     "entry": "plugin.js"
   }
 }

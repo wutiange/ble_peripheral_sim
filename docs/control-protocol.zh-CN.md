@@ -128,8 +128,6 @@ Profile 广播策略：
 ```text
 plugin.json
 profile.json
-README.md
-README.en.md  # 可选
 SHA256SUMS
 web/
   plugin.js

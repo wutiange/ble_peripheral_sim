@@ -10,7 +10,6 @@ Author-maintained files:
 
 - `plugin.json` — identity, web runtime entry and `configFields`
 - `profile.json` — GATT definition and optional `advertisingPolicy`
-- `README.md` / `README.en.md` — Chinese and English plugin documentation
 - `src/` — TypeScript plugin logic and page
 - `src/generated/gatt.ts` — generated from `profile.json`; do not edit manually
 
@@ -19,8 +18,6 @@ Package contents:
 ```text
 plugin.json
 profile.json
-README.md
-README.en.md  # optional
 SHA256SUMS
 web/
   plugin.js

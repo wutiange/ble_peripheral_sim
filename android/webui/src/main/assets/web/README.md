@@ -1,3 +1,5 @@
+[简体中文](README.md) | [English](README.en.md)
+
 # BLE模拟 Web 控制台
 
 BLE模拟的本地浏览器控制台，使用 React、TypeScript、Vite 与 Ant Design 构建。

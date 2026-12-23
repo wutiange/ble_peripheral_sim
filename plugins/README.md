@@ -1,17 +1,19 @@
-# Plugins
+[简体中文](README.md) | [English](README.en.md)
 
-Web plugins are TypeScript/React pages built with
+# 插件
+
+Web 插件是使用
 [`@ble-peripheral/plugin-core`](https://github.com/wutiange/ble_peripheral_plugin_core)
-and distributed as standard ZIP archives with the `.zip` extension.
+构建的 TypeScript/React 页面，并以标准 `.zip` 包分发。
 
-Author-maintained files:
+插件作者维护的文件：
 
-- `plugin.json` — identity, web runtime entry and `configFields`
-- `profile.json` — GATT definition and optional `advertisingPolicy`
-- `src/` — TypeScript plugin logic and page
-- `src/generated/gatt.ts` — generated from `profile.json`; do not edit manually
+- `plugin.json` — 插件标识、Web 运行时入口和 `configFields`
+- `profile.json` — GATT 定义及可选的 `advertisingPolicy`
+- `src/` — TypeScript 插件逻辑和页面
+- `src/generated/gatt.ts` — 根据 `profile.json` 生成，不要手动修改
 
-Package contents:
+包内容：
 
 ```text
 plugin.json
@@ -23,34 +25,31 @@ web/
   plugin.css
 ```
 
-Installed packages are stored under app-private
-`filesDir/plugins/<pluginId>/`; Android never executes DEX plugin code.
+安装包保存到应用私有的 `filesDir/plugins/<pluginId>/`；Android 从不执行 DEX 插件代码。
 
-## Versioning
+## 版本管理
 
-`version.json` supplies the Android app and WebUI release versions, plus the
-`plugin-core` version they require. The example plugin uses the WebUI version.
+`version.json` 提供 Android 应用和 WebUI 的发布版本，以及当前和最低支持的
+`plugin-core` 版本。示例插件使用 WebUI 版本。
 
-The `plugin-core package` CLI records the actual `plugin-core` package version
-in `plugin.json.runtime.pluginCoreVersion`. A plugin is compatible while its
-`pluginCoreVersion` is between
-`minimumPluginCoreVersion` and the WebUI's current `pluginCoreVersion` in
-`version.json`. Rebuild and repackage plugins built outside that range.
-Migrate plugins that use decorators to the generated GATT API first.
+`plugin-core package` CLI 会把实际 `plugin-core` 包版本写入
+`plugin.json.runtime.pluginCoreVersion`。插件兼容范围是
+`version.json` 中的 `minimumPluginCoreVersion` 到当前 `pluginCoreVersion`。
+超出范围时应重新打包。使用装饰器的插件应迁移到生成的 GATT API。
 
-## Example Web Plugin
+## 示例 Web 插件
 
-- `example_web_plugin/` — minimal GATT write/notify example organized into domain, data, and presentation
+- `example_web_plugin/` — 按 domain、data 和 presentation 分层的 GATT 写入/通知示例
 
-Generate the typed characteristic API whenever `profile.json` changes:
+每当 `profile.json` 变化时生成类型化特征 API：
 
 ```bash
 npx @ble-peripheral/plugin-core generate-gatt profile.json src/generated/gatt.ts
-# or through the package script:
+# 或使用包脚本：
 npm run generate:gatt
 ```
 
-Install the pinned public `plugin-core`, test and package the example:
+安装固定的公开 `plugin-core`，测试并打包示例：
 
 ```bash
 cd plugins/example_web_plugin
@@ -59,14 +58,13 @@ npm test
 ./build.sh
 ```
 
-The resulting upload file is `example_web_plugin/example_web_plugin.zip`.
+生成的上传文件是 `example_web_plugin/example_web_plugin.zip`。
 
-The packaging command can also be run directly from a plugin directory after
-`npm run build`:
+构建完成后也可以直接执行打包命令：
 
 ```bash
 npx @ble-peripheral/plugin-core package
 ```
 
-Use `--use-repository-version` to read the nearest ancestor `version.json`, or
-`--output custom-name.zip` to override the artifact name.
+使用 `--use-repository-version` 读取最近祖先目录的 `version.json`，或使用
+`--output custom-name.zip` 覆盖产物名称。

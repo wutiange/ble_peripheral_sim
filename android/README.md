@@ -1,3 +1,5 @@
+[简体中文](README.md) | [English](README.en.md)
+
 # BLE模拟（Android）
 
 Android 手机作为通用 BLE 外设执行器，内置 Web UI 和 Web 插件运行时。电脑或平板只需浏览器访问手机显示的地址。

@@ -1,3 +1,5 @@
+[简体中文](control-protocol.zh-CN.md) | English
+
 # Web Control Protocol
 
 The Android peripheral hosts its own Web UI and WebSocket endpoint.

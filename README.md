@@ -1,36 +1,37 @@
+[简体中文](README.md) | [English](README.en.md)
+
 # BLE模拟
 
-BLE模拟 is an Android BLE peripheral simulator with a built-in browser control UI and web plugins.
+BLE模拟是一个 Android BLE 外设模拟器，内置浏览器 Web 控制台和 Web 插件运行时。
 
-## Layout
+## 目录结构
 
-- `android/` — multi-module Android application
-- `plugins/` — example web plugin and shared plugin build configuration
-- `docs/` — control protocol and validation notes
+- `android/` — Android 多模块工程
+- `plugins/` — 示例 Web 插件及共享插件构建配置
+- `docs/` — 控制协议和校验说明
 
-Related repositories:
+相关仓库：
 
-- [`wutiange/ble_peripheral_plugin_core`](https://github.com/wutiange/ble_peripheral_plugin_core) — public shared GATT API and plugin runtime
+- [`wutiange/ble_peripheral_plugin_core`](https://github.com/wutiange/ble_peripheral_plugin_core) — 公开的共享 GATT API 和插件运行时
 
-## Modules
+## 模块
 
-- `:app` — Compose UI, foreground Service and composition root
-- `:ble-core` — BLE/GATT engine
-- `:plugin-host` — `.zip` installation and validation
-- `:webui` — embedded HTTP/WebSocket server and plugin runtime assets
+- `:app` — Compose UI、前台 Service 和组合根
+- `:ble-core` — BLE/GATT 引擎
+- `:plugin-host` — `.zip` 插件包校验与安装
+- `:webui` — 内置 HTTP/WebSocket 服务器和插件运行时资源
 
-The WebUI and example plugin consume `@ble-peripheral/plugin-core` from the
-public GitHub repository at a pinned release tag.
+WebUI 和示例插件通过 GitHub 固定标签依赖
+`@ble-peripheral/plugin-core`。
 
-## Flow
+## 使用流程
 
-1. Open the Android app and grant Bluetooth/local-network permissions.
-2. The app starts the foreground peripheral service and the embedded Web UI.
-3. Copy the address with its token to a browser on the same LAN, or open the Web UI directly on the phone.
-4. Use the Web UI to manage plugins and inspect peripheral status.
-5. Upload a `.zip` web-plugin package, or paste an HTTP(S) URL to download and install it.
-6. Select the **激活** icon, then click the **打开** button to enter the plugin interface.
-7. The WebUI owns the plugin runtime; closing the page does not stop it. Advertising
-   is controlled by the profile policy or the plugin’s `advertising` API.
+1. 打开 Android 应用并授予蓝牙和本地网络权限。
+2. 应用启动前台外设 Service 和内置 Web UI。
+3. 复制带 token 的地址到同一局域网浏览器，或直接在手机上打开 Web UI。
+4. 使用 Web UI 管理插件并查看外设状态。
+5. 上传 `.zip` Web 插件包，或粘贴 HTTP(S) URL 下载并安装插件。
+6. 点击 **激活** 图标，再点击 **打开** 按钮进入插件页面。
+7. 插件运行时由 WebUI 持有；关闭插件视图不会停止运行时。广播由 Profile 策略或插件的 `advertising` API 控制。
 
-No desktop client is required.
+无需桌面客户端。

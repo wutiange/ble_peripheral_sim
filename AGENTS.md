@@ -1,5 +1,11 @@
 # Repository Guidelines
 
+## Documentation Language / 文档语言
+
+- Git commit messages use a Conventional Commit prefix and a Chinese description. / Git 提交说明使用 Conventional Commit 前缀加中文描述。
+- README files are bilingual: `README.md` is Chinese and `README.en.md` is English. Keep both versions synchronized when behavior or commands change. / README 使用中英文双版本：`README.md` 为中文，`README.en.md` 为英文；行为或命令变化时需同步更新。
+- User-facing documentation and packaging instructions should be available in both languages. / 面向用户的文档和打包说明应提供中英文两种版本。
+
 ## Project Structure & Module Organization
 
 - `android/` — Gradle root.

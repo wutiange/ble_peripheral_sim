@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config ../vite.config.mjs",
-    "generate:gatt": "generate-ble-gatt profile.json src/generated/gatt.ts",
+    "generate:gatt": "plugin-core generate-gatt profile.json src/generated/gatt.ts",
     "predev": "npm run generate:gatt",
     "prebuild": "npm run generate:gatt",
     "pretest": "npm run generate:gatt",
@@ -15,7 +15,7 @@
     "test": "npm run build:test && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@ble-peripheral/plugin-core": "git+https://github.com/wutiange/ble_peripheral_plugin_core.git#v0.4.1",
+    "@ble-peripheral/plugin-core": "git+https://github.com/wutiange/ble_peripheral_plugin_core.git#v0.4.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

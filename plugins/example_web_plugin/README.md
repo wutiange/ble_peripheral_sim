@@ -14,6 +14,12 @@ WebUI calls `initialize` on activation and runs the returned cleanup on
 deactivation. The write handler stays registered while the plugin page is
 closed. The build generates `src/generated/gatt.ts` from `profile.json`.
 
+Generate the typed GATT API with the package-qualified CLI:
+
+```bash
+npx @ble-peripheral/plugin-core generate-gatt profile.json src/generated/gatt.ts
+```
+
 ## Try it over BLE
 
 Connect to `Example1`, subscribe to `state` (FFE2), and write UTF-8 JSON to

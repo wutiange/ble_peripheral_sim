@@ -48,6 +48,8 @@ older SDK. Migrate plugins that use decorators to the generated GATT API first.
 Generate the typed characteristic API whenever `profile.json` changes:
 
 ```bash
+npx @ble-peripheral/plugin-core generate-gatt profile.json src/generated/gatt.ts
+# or through the package script:
 npm run generate:gatt
 ```
 

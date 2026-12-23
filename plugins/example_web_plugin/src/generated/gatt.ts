@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Generated from profile.json. Run the generate:gatt script after editing the profile.
+// Generated from profile.json. Run plugin-core generate-gatt after editing the profile.
 import {
   createGattClient,
   getPluginConnection,

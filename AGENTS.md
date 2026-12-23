@@ -8,7 +8,7 @@
 - `android/plugin-host/` — `.zip` web-plugin installation, validation, and manifest storage.
 - `android/webui/` — token-protected HTTP/WebSocket server; browser assets in `src/main/assets/web/`.
 - `plugins/example_web_plugin/` — React web-plugin example and packaged `.zip` artifact.
-- `docs/` and `protocol/` — protocol documentation and reserved shared schemas.
+- `docs/` — protocol documentation and validation notes.
 
 External repositories:
 

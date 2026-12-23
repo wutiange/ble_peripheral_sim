@@ -7,7 +7,6 @@ BLE模拟 is an Android BLE peripheral simulator with a built-in browser control
 - `android/` — multi-module Android application
 - `plugins/` — example web plugin and shared plugin build configuration
 - `docs/` — control protocol and validation notes
-- `protocol/` — shared protocol notes and future schema location
 
 Related repositories:
 

@@ -9,17 +9,11 @@ import com.bleperipheral.sim.core.RemotePeripheralDefinitionParser
 import com.bleperipheral.sim.core.decodeHexOrNull
 import com.bleperipheral.sim.plugin.InstalledPlugin
 import com.bleperipheral.sim.plugin.PluginCompatibilityPolicy
-import com.bleperipheral.sim.plugin.PluginPackageContract
-import com.bleperipheral.sim.plugin.PluginPackageDigest
 import com.bleperipheral.sim.plugin.PluginPackageInstaller
-import com.bleperipheral.sim.webui.WebSocketSession
 import com.bleperipheral.sim.webui.WebUiServer
 import com.bleperipheral.sim.webui.errorResponse
 import com.bleperipheral.sim.webui.successResponse
-import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,7 +33,7 @@ class ControlCoordinator(
     private val log: (String) -> Unit,
 ) {
     private val appContext = context.applicationContext
-    private val uploads = ConcurrentHashMap<String, UploadState>()
+    private val uploadManager = PluginUploadManager(appContext.cacheDir)
 
     @Volatile
     private var lastBleState = PeripheralState()
@@ -66,7 +60,7 @@ class ControlCoordinator(
             publishState()
         }
         webServer.onSessionClosed = { sessionId ->
-            uploads.remove(sessionId)?.delete()
+            uploadManager.discard(sessionId)
         }
         publishState()
     }
@@ -101,7 +95,7 @@ class ControlCoordinator(
     }
 
     suspend fun handleTextMessage(
-        session: WebSocketSession,
+        sessionId: String,
         message: JSONObject,
     ): JSONObject {
         val type = message.optString("type")
@@ -113,8 +107,8 @@ class ControlCoordinator(
                 successResponse(requestId).put("plugins", installedPluginsJson())
             }
 
-            "plugin_begin" -> beginUpload(session, message, requestId)
-            "plugin_commit" -> commitUpload(session, message, requestId)
+            "plugin_begin" -> beginUpload(sessionId, message, requestId)
+            "plugin_commit" -> commitUpload(sessionId, message, requestId)
             "activate_plugin", "start_plugin" -> activatePlugin(message, requestId)
             "deactivate_plugin", "stop_plugin" -> deactivatePlugin(message, requestId)
             "get_active_profile" -> getActiveProfile(requestId)
@@ -135,65 +129,46 @@ class ControlCoordinator(
         }
     }
 
-    fun handleBinaryMessage(session: WebSocketSession, data: ByteArray) {
-        val upload = uploads[session.id]
-        if (upload == null) {
-            log("收到未关联上传的二进制帧：${data.size}B")
-            return
-        }
-        if (!upload.append(data)) {
-            log("插件上传失败：${upload.error ?: "写入失败"}")
-        }
+    fun handleBinaryMessage(sessionId: String, data: ByteArray) {
+        uploadManager.append(sessionId, data)?.let(log)
     }
 
     private fun beginUpload(
-        session: WebSocketSession,
+        sessionId: String,
         message: JSONObject,
         requestId: String,
     ): JSONObject {
-        val expectedSize = message.optLong("size", -1L)
-        if (expectedSize <= 0 || expectedSize > PluginPackageContract.MAX_PACKAGE_BYTES) {
-            return errorResponse(requestId, "插件包大小不合法")
+        return when (val result = uploadManager.begin(
+            sessionId = sessionId,
+            uploadId = message.optString("uploadId"),
+            size = message.optLong("size", -1L),
+            fileName = message.optString("fileName"),
+        )) {
+            is PluginUploadBeginResult.Started -> successResponse(requestId)
+                .put("uploadId", result.uploadId)
+            is PluginUploadBeginResult.Rejected -> errorResponse(requestId, result.message)
         }
-        if (!message.optString("fileName").endsWith(".zip", ignoreCase = true)) {
-            return errorResponse(requestId, "请选择 .zip 插件包")
-        }
-        val uploadId = message.optString("uploadId").ifBlank { UUID.randomUUID().toString() }
-        uploads.remove(session.id)?.delete()
-        val file = File.createTempFile("plugin-", ".zip", appContext.cacheDir)
-        uploads[session.id] = UploadState(
-            uploadId = uploadId,
-            file = file,
-            expectedSize = expectedSize,
-        )
-        return successResponse(requestId).put("uploadId", uploadId)
     }
 
     private suspend fun commitUpload(
-        session: WebSocketSession,
+        sessionId: String,
         message: JSONObject,
         requestId: String,
     ): JSONObject = withContext(Dispatchers.IO) {
-        val upload = uploads.remove(session.id)
-            ?: return@withContext errorResponse(requestId, "没有进行中的插件上传")
+        val commit = uploadManager.takeForCommit(
+            sessionId = sessionId,
+            requestedUploadId = message.optString("uploadId"),
+            requestedSize = message.optLong("size", -1L),
+            expectedSha256 = message.optString("sha256").takeIf(String::isNotBlank),
+        )
+        val packageFile = when (commit) {
+            is PluginUploadCommitResult.Rejected -> {
+                return@withContext errorResponse(requestId, commit.message)
+            }
+            is PluginUploadCommitResult.Ready -> commit.file
+        }
         try {
-            validatePluginCommit(
-                expectedUploadId = upload.uploadId,
-                requestedUploadId = message.optString("uploadId"),
-                expectedSize = upload.expectedSize,
-                requestedSize = message.optLong("size", -1L),
-            )?.let { error -> return@withContext errorResponse(requestId, error) }
-            upload.error?.let { return@withContext errorResponse(requestId, it) }
-            if (upload.bytesReceived != upload.expectedSize) {
-                return@withContext errorResponse(requestId, "插件包上传不完整")
-            }
-            val expectedHash = message.optString("sha256").takeIf(String::isNotBlank)
-            if (expectedHash != null &&
-                PluginPackageDigest.sha256(upload.file) != expectedHash.lowercase()
-            ) {
-                return@withContext errorResponse(requestId, "插件包 SHA-256 不匹配")
-            }
-            val installed = installer.install(upload.file)
+            val installed = installer.install(packageFile)
             val replacedActive = activePluginId == installed.id
             if (replacedActive) {
                 withContext(Dispatchers.Main.immediate) { server.stop() }
@@ -210,7 +185,7 @@ class ControlCoordinator(
         } catch (error: Throwable) {
             errorResponse(requestId, error.message ?: error.javaClass.simpleName)
         } finally {
-            upload.delete()
+            packageFile.delete()
         }
     }
 
@@ -541,38 +516,6 @@ class ControlCoordinator(
             packets += optString(index).decodeHexOrNull() ?: return null
         }
         return packets
-    }
-
-    private class UploadState(
-        val uploadId: String,
-        val file: File,
-        val expectedSize: Long,
-    ) {
-        var bytesReceived: Long = 0
-            private set
-        var error: String? = null
-            private set
-
-        @Synchronized
-        fun append(data: ByteArray): Boolean {
-            if (error != null) return false
-            if (bytesReceived + data.size > expectedSize) {
-                error = "上传数据超过声明大小"
-                return false
-            }
-            return runCatching {
-                FileOutputStream(file, true).use { it.write(data) }
-                bytesReceived += data.size
-                true
-            }.getOrElse { throwable ->
-                error = throwable.message ?: "写入插件包失败"
-                false
-            }
-        }
-
-        fun delete() {
-            runCatching { file.delete() }
-        }
     }
 
 }

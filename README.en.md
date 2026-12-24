@@ -14,6 +14,14 @@ Related repositories:
 
 - [`wutiange/ble_peripheral_plugin_core`](https://github.com/wutiange/ble_peripheral_plugin_core) — public shared GATT API and plugin runtime
 
+## AI plugin development
+
+The repository includes the [`ble-peripheral-plugin` skill](skills/ble-peripheral-plugin/SKILL.md)
+for AI-assisted Profile design, TypeScript/React implementation, testing, and ZIP
+packaging against the plugin contract. See the
+[AI plugin development skill guide](docs/ai-plugin-development-skill.en.md) for
+Codex, Claude Code, Cursor, GitHub Copilot, and generic AI client integration.
+
 ## Modules
 
 - `:app` — Compose UI, foreground Service and composition root

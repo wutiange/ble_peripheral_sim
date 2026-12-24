@@ -6,6 +6,10 @@ Web 插件是使用
 [`@ble-peripheral/plugin-core`](https://github.com/wutiange/ble_peripheral_plugin_core)
 构建的 TypeScript/React 页面，并以标准 `.zip` 包分发。
 
+让 AI 按契约直接编写、测试和打包插件时，使用仓库内置的
+[`ble-peripheral-plugin` Skill](../skills/ble-peripheral-plugin/SKILL.md)。
+各 AI 工具的接入方式见 [AI 插件开发 Skill 教程](../docs/ai-plugin-development-skill.md)。
+
 插件作者维护的文件：
 
 - `plugin.json` — 插件标识、Web 运行时入口和 `configFields`

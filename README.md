@@ -14,6 +14,13 @@ BLE模拟是一个 Android BLE 外设模拟器，内置 Web 控制台和 Web 插
 
 - [`wutiange/ble_peripheral_plugin_core`](https://github.com/wutiange/ble_peripheral_plugin_core) — 公开的共享 GATT API 和插件运行时
 
+## AI 插件开发
+
+仓库内置 [`ble-peripheral-plugin` Skill](skills/ble-peripheral-plugin/SKILL.md)，
+用于让 AI 按插件契约完成 Profile 定义、TypeScript/React 实现、测试和 ZIP 打包。
+Codex、Claude Code、Cursor、GitHub Copilot 及通用 AI 工具的接入方法见
+[AI 插件开发 Skill 教程](docs/ai-plugin-development-skill.md)。
+
 ## 模块
 
 - `:app` — Compose UI、前台 Service 和组合根

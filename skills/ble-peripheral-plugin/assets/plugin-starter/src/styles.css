@@ -1,0 +1,25 @@
+.ble-plugin {
+  --surface: #ffffff;
+  --text: #241a1b;
+  --muted: #6e5e60;
+  min-height: 100%;
+  padding: 20px;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.ble-plugin[data-theme='dark'] {
+  --surface: #1f1a1c;
+  --text: #f8f4f8;
+  --muted: #c9bdc0;
+}
+
+.ble-plugin dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+}
+
+.ble-plugin dt {
+  color: var(--muted);
+}

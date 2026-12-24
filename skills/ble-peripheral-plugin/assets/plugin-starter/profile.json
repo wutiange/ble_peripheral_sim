@@ -1,0 +1,38 @@
+{
+  "deviceName": "Example_3003",
+  "advertisingPolicy": {
+    "preset": "idle"
+  },
+  "advertisement": {
+    "serviceUuids": [
+      "0000ffe0-0000-1000-8000-00805f9b34fb"
+    ]
+  },
+  "services": [
+    {
+      "uuid": "0000ffe0-0000-1000-8000-00805f9b34fb",
+      "type": 0,
+      "characteristics": [
+        {
+          "key": "command",
+          "uuid": "0000ffe1-0000-1000-8000-00805f9b34fb",
+          "properties": 12,
+          "permissions": 16
+        },
+        {
+          "key": "state",
+          "uuid": "0000ffe2-0000-1000-8000-00805f9b34fb",
+          "properties": 16,
+          "permissions": 1,
+          "descriptors": [
+            {
+              "uuid": "00002902-0000-1000-8000-00805f9b34fb",
+              "permissions": 17,
+              "valueHex": "0000"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,11 @@ Web plugins are TypeScript/React pages built with
 [`@ble-peripheral/plugin-core`](https://github.com/wutiange/ble_peripheral_plugin_core)
 and distributed as standard ZIP archives with the `.zip` extension.
 
+To let an AI implement, test, and package a plugin against this contract, use
+the bundled [`ble-peripheral-plugin` skill](../skills/ble-peripheral-plugin/SKILL.md).
+See the [AI plugin development skill guide](../docs/ai-plugin-development-skill.en.md)
+for client integration steps.
+
 Author-maintained files:
 
 - `plugin.json` — identity, web runtime entry and `configFields`

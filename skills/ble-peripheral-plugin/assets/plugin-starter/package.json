@@ -1,0 +1,28 @@
+{
+  "name": "example-ble-plugin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "generate:gatt": "plugin-core generate-gatt profile.json src/generated/gatt.ts",
+    "typecheck": "npm run generate:gatt && tsc -p tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "build:test": "npm run generate:gatt && tsc -p tsconfig.test.json",
+    "test": "npm run build:test && node --test test/*.test.mjs",
+    "package": "npm run build && plugin-core package --output ble-plugin.zip"
+  },
+  "dependencies": {
+    "@ble-peripheral/plugin-core": "git+https://github.com/wutiange/ble_peripheral_plugin_core.git#v0.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

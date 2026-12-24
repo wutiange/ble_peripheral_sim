@@ -15,6 +15,7 @@
 - `android/webui/` — token-protected HTTP/WebSocket server; browser assets in `src/main/assets/web/`.
 - `plugins/example_web_plugin/` — React web-plugin example and packaged `.zip` artifact.
 - `docs/` — protocol documentation and validation notes.
+- `skills/ble-peripheral-plugin/` — portable AI skill for developing web plugins.
 
 External repositories:
 
@@ -24,6 +25,19 @@ The `app` module depends on `ble-core`, `plugin-host`, and `webui`; `webui`
 depends on `plugin-host` for the shared plugin package contract. Lower-level
 modules must not depend on `app`. See `android/AGENTS.md` for Android-specific
 rules.
+
+## AI Plugin Development
+
+For any request to create, modify, debug, validate, or package a web plugin,
+read `skills/ble-peripheral-plugin/SKILL.md` and follow its referenced contract
+and validation resources. Keep that skill as the single maintained instruction
+source instead of duplicating its rules in this file.
+- When plugin-core, `profile.json`, lifecycle, or package contents change,
+  update the skill references, starter, and integration tutorial together.
+- Run `skill-creator` validation and smoke-test the starter's test, build, and
+  package commands after changing the skill.
+- Never put private repository names, credentials, device SNs, signing
+  material, or non-public business protocols into the skill.
 
 ## Build, Test, and Development Commands
 

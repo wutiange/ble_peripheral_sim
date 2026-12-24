@@ -1,0 +1,4 @@
+interface:
+  display_name: "BLE Peripheral Plugin"
+  short_description: "Develop BLE peripheral web plugins"
+  default_prompt: "Use $ble-peripheral-plugin to build a complete BLE peripheral web plugin from my requirements."

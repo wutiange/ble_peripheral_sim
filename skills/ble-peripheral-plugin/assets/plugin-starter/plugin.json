@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.bleplugin",
+  "name": "Example BLE Plugin",
+  "version": "0.1.0",
+  "description": "Replace this description with the plugin's BLE role",
+  "configFields": [],
+  "runtime": {
+    "format": "web",
+    "apiVersion": 1,
+    "pluginCoreVersion": "0.5.1",
+    "entry": "plugin.js"
+  }
+}

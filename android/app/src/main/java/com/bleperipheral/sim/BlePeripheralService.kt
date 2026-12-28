@@ -42,6 +42,7 @@ class BlePeripheralService : Service() {
                 BluetoothAdapter.STATE_TURNING_OFF,
                 BluetoothAdapter.STATE_OFF,
                 -> server.stopBecauseBluetoothDisabled()
+                BluetoothAdapter.STATE_ON -> server.onBluetoothEnabled()
             }
         }
     }

@@ -150,7 +150,7 @@ class BlePeripheralServer(
             return false
         }
         if (!adapter.isEnabled) {
-            reportError("蓝牙未开启，请先打开蓝牙")
+            reportError(BluetoothDisabledError.ACTIVATION_BLOCKED)
             return false
         }
 
@@ -270,18 +270,25 @@ class BlePeripheralServer(
 
     fun stopBecauseBluetoothDisabled() {
         when {
-            running -> abortSession("蓝牙已关闭，外设已停止")
+            running -> abortSession(BluetoothDisabledError.PERIPHERAL_STOPPED)
             gattServer != null || gattTableReady -> {
                 releaseGattServer()
                 log("蓝牙已关闭，保留的 GATT 表已释放")
                 update {
                     it.copy(
                         gattTableReady = false,
-                        lastError = "蓝牙已关闭，GATT 表已释放",
+                        lastError = BluetoothDisabledError.GATT_TABLE_RELEASED,
                     )
                 }
             }
         }
+    }
+
+    fun onBluetoothEnabled() {
+        val updatedState = state.withoutBluetoothDisabledError()
+        if (updatedState == state) return
+        state = updatedState
+        publishState()
     }
 
     /** Queues packets supplied by the control client for notification/indication. */

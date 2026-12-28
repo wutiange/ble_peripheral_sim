@@ -20,3 +20,18 @@ data class PeripheralState(
     val webUiLocalUrl: String? = null,
     val webUiSessionCount: Int = 0,
 )
+
+internal object BluetoothDisabledError {
+    const val ACTIVATION_BLOCKED = "蓝牙未开启，请先打开蓝牙"
+    const val PERIPHERAL_STOPPED = "蓝牙已关闭，外设已停止"
+    const val GATT_TABLE_RELEASED = "蓝牙已关闭，GATT 表已释放"
+}
+
+internal fun PeripheralState.withoutBluetoothDisabledError(): PeripheralState =
+    when (lastError) {
+        BluetoothDisabledError.ACTIVATION_BLOCKED,
+        BluetoothDisabledError.PERIPHERAL_STOPPED,
+        BluetoothDisabledError.GATT_TABLE_RELEASED,
+        -> copy(lastError = null)
+        else -> this
+    }

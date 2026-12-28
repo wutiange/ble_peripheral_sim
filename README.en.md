@@ -43,4 +43,7 @@ public GitHub repository at a pinned release tag.
 7. The WebUI owns the plugin runtime; closing the page does not stop it. Advertising
    is controlled by the profile policy or the plugin’s `advertising` API.
 
+Turning off system Bluetooth deactivates the running plugin. Turning Bluetooth
+back on clears the Bluetooth-off warning, but you must reactivate the plugin manually.
+
 No desktop client is required.

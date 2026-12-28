@@ -21,6 +21,7 @@ import com.bleperipheral.sim.core.gatt.GattDescriptorSpec
 import com.bleperipheral.sim.core.gatt.GattProfileSpec
 import com.bleperipheral.sim.core.gatt.GattProfileValidator
 import com.bleperipheral.sim.core.gatt.GattUuids
+import com.bleperipheral.sim.core.advertising.AdvertisingSetSession
 import com.bleperipheral.sim.core.advertising.applyAdvertisingPolicyRequest
 import com.bleperipheral.sim.core.advertising.beginAdvertising
 import com.bleperipheral.sim.core.advertising.restartAdvertisingAfterDisconnect
@@ -69,6 +70,7 @@ class BlePeripheralServer(
     internal var gattServer: BluetoothGattServer? = null
     internal var advertiser: BluetoothLeAdvertiser? = null
     internal var activeAdvertiseCallback: AdvertiseCallback? = null
+    internal var advertisingSetSession: AdvertisingSetSession? = null
 
     @Volatile
     internal var connectedDevice: BluetoothDevice? = null

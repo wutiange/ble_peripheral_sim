@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseSettings
 import android.bluetooth.le.BluetoothLeAdvertiser
+import android.os.Build
+import androidx.annotation.RequiresApi
 import com.bleperipheral.sim.core.AdvertisingPolicySpec
 import com.bleperipheral.sim.core.BlePeripheralServer
-import com.bleperipheral.sim.core.BlePeripheralServer.Companion.ADVERTISING_RESTART_DELAY_MS
 import com.bleperipheral.sim.core.BlePeripheralServer.Companion.ADVERTISING_START_TIMEOUT_MS
+import com.bleperipheral.sim.core.gatt.GattProfileSpec
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -21,6 +23,61 @@ internal fun BlePeripheralServer.beginAdvertising(sessionId: Long) {
     }
 
     advertiser = bluetoothAdvertiser
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        beginAdvertisingSet(sessionId, bluetoothAdvertiser, profile)
+    } else {
+        beginLegacyAdvertising(sessionId, bluetoothAdvertiser, profile)
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+private fun BlePeripheralServer.beginAdvertisingSet(
+    sessionId: Long,
+    bluetoothAdvertiser: BluetoothLeAdvertiser,
+    profile: GattProfileSpec,
+) {
+    val previousSession = advertisingSetSession
+    val session = if (previousSession?.hasSet == true) {
+        previousSession
+    } else {
+        previousSession?.stop()
+        val created = runCatching {
+            createAdvertisingSetSession(
+                server = this,
+                sessionId = sessionId,
+                advertiser = bluetoothAdvertiser,
+                policy = advertisingPolicy,
+                profile = profile,
+            )
+        }.getOrElse { error ->
+            log("❌ 创建 AdvertisingSet 失败：${error.message ?: error.javaClass.simpleName}")
+            abortSession("广播启动异常")
+            return
+        }
+        advertisingSetSession = created
+        created
+    }
+
+    advertisingStartPending = true
+    val started = runCatching { session.start() }
+        .onFailure { error ->
+            log("❌ AdvertisingSet 启动异常：${error.message ?: error.javaClass.simpleName}")
+        }
+        .getOrDefault(false)
+    if (!started) {
+        advertisingStartPending = false
+        stopAdvertisingInternal()
+        abortSession("广播启动异常")
+        return
+    }
+    scheduleAdvertisingStartTimeout(sessionId)
+}
+
+private fun BlePeripheralServer.beginLegacyAdvertising(
+    sessionId: Long,
+    bluetoothAdvertiser: BluetoothLeAdvertiser,
+    profile: GattProfileSpec,
+) {
     advertisingStartPending = true
     val callback = createAdvertiseCallback(sessionId)
     activeAdvertiseCallback = callback
@@ -64,14 +121,62 @@ private fun BlePeripheralServer.createAdvertiseCallback(sessionId: Long): Advert
         }
     }
 
+internal fun BlePeripheralServer.onAdvertisingSetStarted(
+    sessionId: Long,
+    reused: Boolean,
+): Boolean {
+    if (!isActiveSession(sessionId)) return false
+    scope.launch {
+        if (!finishAdvertisingStart(sessionId)) return@launch
+        update { it.copy(advertising = true) }
+        val definition = activeDefinition
+        if (reused) {
+            log(
+                "外设已恢复广播：id=${definition?.id} name=${definition?.deviceName}（复用 AdvertisingSet）",
+            )
+        } else {
+            log(
+                "外设已启动：id=${definition?.id} name=${definition?.deviceName}",
+            )
+        }
+    }
+    return true
+}
+
+internal fun BlePeripheralServer.onAdvertisingSetStartFailed(
+    sessionId: Long,
+    status: Int,
+): Boolean {
+    if (!isActiveSession(sessionId)) return false
+    scope.launch {
+        abortSession("广播启动失败：${AdvertisingDataFactory.failureReason(status)}")
+    }
+    return true
+}
+
+internal fun BlePeripheralServer.onAdvertisingSetDisabled(sessionId: Long) {
+    if (!isActiveSession(sessionId) || advertisingStartPending) return
+    if (state.advertising) update { it.copy(advertising = false) }
+}
+
+internal fun BlePeripheralServer.onAdvertisingSetStopped(session: AdvertisingSetSession) {
+    if (advertisingSetSession !== session) return
+    advertisingSetSession = null
+    advertiser = null
+    if (isActiveSession(activeSessionId) && state.advertising) {
+        update { it.copy(advertising = false) }
+    }
+}
+
 internal fun BlePeripheralServer.restartAdvertisingAfterDisconnect() {
     if (!running ||
         !advertisingRequested ||
         (!advertisingPolicy.restartOnDisconnect && !advertisingExplicitlyRequested)
     ) return
-    resetAdvertising()
-    val sessionId = activeSessionId
     advertisingRestartJob?.cancel()
+    pauseAdvertising()
+    if (state.advertising) update { it.copy(advertising = false) }
+    val sessionId = activeSessionId
     advertisingRestartJob = scope.launch {
         delay(advertisingPolicy.restartDelayMs)
         if (canBeginAdvertising(sessionId)) {
@@ -96,7 +201,8 @@ internal fun BlePeripheralServer.startAdvertisingRequest(): Boolean {
 internal fun BlePeripheralServer.stopAdvertisingRequest(): Boolean {
     advertisingRequested = false
     advertisingExplicitlyRequested = false
-    resetAdvertising()
+    pauseAdvertising()
+    if (state.advertising) update { it.copy(advertising = false) }
     return true
 }
 
@@ -111,7 +217,10 @@ internal fun BlePeripheralServer.applyAdvertisingPolicyRequest(policy: Advertisi
 }
 
 internal fun BlePeripheralServer.suspendAdvertising() {
-    resetAdvertising()
+    advertisingRestartJob?.cancel()
+    advertisingRestartJob = null
+    pauseAdvertising()
+    if (state.advertising) update { it.copy(advertising = false) }
 }
 
 private fun BlePeripheralServer.resetAdvertising() {
@@ -119,6 +228,20 @@ private fun BlePeripheralServer.resetAdvertising() {
     advertisingRestartJob = null
     stopAdvertisingInternal()
     if (state.advertising) update { it.copy(advertising = false) }
+}
+
+// 实验性复用：暂停时保留 AdvertisingSet，下次广播通过 enableAdvertising(true) 恢复。
+private fun BlePeripheralServer.pauseAdvertising() {
+    advertisingStartPending = false
+    advertisingStartTimeoutJob?.cancel()
+    advertisingStartTimeoutJob = null
+    val session = advertisingSetSession
+    if (session != null && session.hasSet) {
+        session.pause()
+        if (!session.hasSet) advertisingSetSession = null
+    } else {
+        stopAdvertisingInternal()
+    }
 }
 
 private fun BlePeripheralServer.canBeginAdvertising(sessionId: Long): Boolean =
@@ -146,11 +269,18 @@ internal fun BlePeripheralServer.stopAdvertisingInternal() {
     advertisingStartPending = false
     advertisingStartTimeoutJob?.cancel()
     advertisingStartTimeoutJob = null
-    val callback = activeAdvertiseCallback
-    activeAdvertiseCallback = null
-    if (callback != null) {
-        runCatching { advertiser?.stopAdvertising(callback) }
-            .onFailure { log("❌ stopAdvertising 异常：${it.message}") }
+    val session = advertisingSetSession
+    advertisingSetSession = null
+    if (session != null) {
+        runCatching { session.stop() }
+            .onFailure { log("❌ 释放 AdvertisingSet 异常：${it.message}") }
+    } else {
+        val callback = activeAdvertiseCallback
+        activeAdvertiseCallback = null
+        if (callback != null) {
+            runCatching { advertiser?.stopAdvertising(callback) }
+                .onFailure { log("❌ stopAdvertising 异常：${it.message}") }
+        }
     }
     advertiser = null
 }
